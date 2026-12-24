@@ -35,6 +35,13 @@ const PORT = 8000;
 app.use(express.json());
 app.use(cors());
 
+app.get("/", (req, res) => {
+    res.status(200).json({
+        name: "NexaAI",
+        message: "AI Backend is running successfully!",
+        status: "Active"
+    });
+});
 app.use("/api", chatRoutes);
 
 const connectDB = async() => {
@@ -47,12 +54,6 @@ const connectDB = async() => {
     }
 }
 
-app.get("/", (req, res) => {
-    res.status(200).json({
-        message: "Welcome to NexaAI API!",
-        status: "Running"
-    });
-});
 
 app.post("/test", async (req, res) => {
     const { messages } = req.body;
