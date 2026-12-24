@@ -47,6 +47,14 @@ const connectDB = async() => {
     }
 }
 
+app.get("/", (req, res) => {
+    res.status(200).json({
+        message: "Welcome to NexaAI API!",
+        status: "Running",
+        version: "1.0.0"
+    });
+});
+
 app.post("/test", async (req, res) => {
     const { messages } = req.body;
     console.log("Received messages:", messages);
