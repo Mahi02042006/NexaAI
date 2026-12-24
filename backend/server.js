@@ -30,7 +30,7 @@ import chatRoutes from "./routes/Chat.js";
 //import { Messages } from "openai/resources/chat/completions.js";
 
 const app = express();
-const PORT = 8000;
+const PORT = process.env.PORT || 8000;
 
 app.use(express.json());
 app.use(cors());
