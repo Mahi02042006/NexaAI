@@ -1,6 +1,20 @@
 import "./ChatWindow.css";
 import Chat from "./Chat.jsx";
+const response = await fetch(
+    `${import.meta.env.VITE_API_URL}/api/chat`,
+    {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            threadId,
+            message
+        })
+    }
+);
 
+const data = await response.json();
 function ChatWindow() {
     return ( 
         <div className="chatWindow">
