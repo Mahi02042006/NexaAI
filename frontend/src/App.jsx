@@ -8,7 +8,7 @@ function App() {
   const providerValues = {}; //passing down values from here  
   return (
     <div className='main'>
-      <MyContext.Provider values = {providerValues} >
+      <MyContext.Provider value={providerValues}>
         <Sidebar/>
         <ChatWindow/>
       </MyContext.Provider>

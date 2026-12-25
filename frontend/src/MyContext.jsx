@@ -1,10 +1,5 @@
 import { createContext } from "react";
+const MyContext = createContext();
 
-function MyContext() {
-    return ( 
-        <>
-        </>
-     );
-}
 
 export default MyContext;
