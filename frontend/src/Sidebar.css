@@ -85,3 +85,19 @@ button:hover {
     background-color: rgba(180, 180, 180, 0.05);
     border-radius: 10px;
 }
+
+/* Sidebar history */
+.history li {
+    font-size: 0.9rem;
+    font-weight: 400;
+}
+
+/* New chat button */
+.sidebar button {
+    font-size: 1rem;
+}
+
+/* Creator signature */
+.sign {
+    font-size: 0.85rem;
+}

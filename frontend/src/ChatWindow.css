@@ -167,3 +167,28 @@ input:focus {
 #submit:hover {
     background-color: #c4c4c4;
 }
+/* Input textarea */
+.userInput textarea {
+    font-size: 1rem;
+    font-family: inherit;
+    line-height: 1.5;
+}
+
+/* Placeholder */
+.userInput textarea::placeholder {
+    font-size: 1rem;
+    color: #b4b4b4;
+}
+
+/* Navbar title */
+.navbar span {
+    font-size: 1.2rem;
+    font-weight: 500;
+}
+
+/* Bottom disclaimer */
+.info {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: #b4b4b4;
+}
