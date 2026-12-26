@@ -73,21 +73,6 @@ input:focus {
     outline: none;
 }
 
-#submit {
-    cursor: pointer;
-    height: 35px;
-    width: 35px;
-    font-size: 20px;
-    position: absolute;
-    right: 15px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-#submit i:hover {
-    color: #fff;
-}
 
 .info {
     font-size: 0.8rem;
@@ -123,3 +108,62 @@ input:focus {
     background-color: rgba(180, 180, 180, 0.1);
     border-radius: 6px;
 } 
+
+
+.userInput {
+    width: 90%;
+    max-width: 700px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.userInput textarea {
+    flex: 1;
+    min-width: 0;
+    min-height: 50px;
+    max-height: 200px;
+    box-sizing: border-box;
+    border: none;
+    background-color: rgba(255, 255, 255, 0.05);
+    padding: 15px 20px;
+    font-size: 1rem;
+    line-height: 24px;
+    border-radius: 20px;
+    resize: none;
+    overflow-y: auto;
+    color: #ececec;
+    font-family: inherit;
+}
+
+.userInput textarea:focus {
+    outline: none;
+}
+
+.userInput textarea::placeholder {
+    color: #b4b4b4;
+}
+
+#submit {
+    cursor: pointer;
+    height: 45px;
+    width: 45px;
+    font-size: 18px;
+    border-radius: 50%;
+    background-color: #ececec;
+    border: none;
+    margin: 0 0 3px 0;
+    padding: 0;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#submit i {
+    color: #212121;
+}
+
+#submit:hover {
+    background-color: #c4c4c4;
+}

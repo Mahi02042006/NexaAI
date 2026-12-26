@@ -1,38 +1,90 @@
 import "./ChatWindow.css";
 import Chat from "./Chat.jsx";
-const response = await fetch(
-    `${import.meta.env.VITE_API_URL}/api/chat`,
-    {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            threadId,
-            message
-        })
-    }
-);
+import { useContext, useState } from "react";
+import MyContext from "./MyContext.jsx";
 
-const data = await response.json();
 function ChatWindow() {
-    return ( 
+    const { threadId, setThreadId, prompt, setPrompt, reply, setReply } = useContext(MyContext);
+    const [message, setMessage] = useState("");
+
+    const getReply = async () => {
+        if (!message.trim()) return;
+        try {
+            const response = await fetch(
+                `${import.meta.env.VITE_API_URL}/api/chat`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        threadId,
+                        message
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to get response");
+            }
+
+            console.log(data);
+            setMessage("");
+
+        } catch (err) {
+            console.error("Error fetching reply:", err);
+        }
+    };
+
+    return (
         <div className="chatWindow">
+
             <div className="navbar">
-                <span>NexaAI <i class="fa-regular fa-square-caret-down"></i></span>
+                <span>
+                    NexaAI{" "}
+                    <i className="fa-regular fa-square-caret-down"></i>
+                </span>
+
                 <div className="userIcon">
-                    <span><i class="fa-solid fa-circle-user"></i></span></div>
+                    <span>
+                        <i className="fa-solid fa-circle-user"></i>
+                    </span>
+                </div>
             </div>
-            <Chat></Chat>           
+
+            <Chat />
+
             <div className="chatInput">
                 <div className="userInput">
-                    <input placeholder="Ask Anything">
-                    
-                    </input>
-                    <div id="submit"><i class="fa-solid fa-paper-plane"></i></div>
+
+                    <textarea
+                        placeholder="Ask Anything"
+                        value={message}
+                        rows={1}
+                        onChange={(e) => setMessage(e.target.value)}
+                        onInput={(e) => {
+                            e.target.style.height = "auto";
+                            e.target.style.height = `${e.target.scrollHeight}px`;
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey) {
+                                e.preventDefault();
+                                getReply();
+                            }
+                        }}
+                    />
+
+                    <button id="submit" type="button" onClick={getReply}>
+                        <i className="fa-solid fa-paper-plane"></i>
+                    </button>
+
                 </div>
-                <p className="info ">
-                    NexaAI can make mistakes. Check important  info. See Cookie Prefrences.
+
+                <p className="info">
+                    NexaAI can make mistakes. Check important info.
+                    See Cookie Preferences.
                 </p>
             </div>
         </div>
