@@ -325,3 +325,11 @@
 .gptDiv :not(pre) > code {
     font-size: 0.95rem;
 }
+
+.hljs{
+    border-radius: 14px !important;
+}
+
+pre{
+    white-space: pre-wrap;
+}
