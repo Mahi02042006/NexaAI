@@ -50,30 +50,46 @@ function Sidebar() {
 
     }, [currThreadId, prevChats.length, setAllThreads]);
 
-    const createNewChat = () =>{
+    const createNewChat = () => {
         setNewChat(true);
         setPrompt("");
-        setReply(null); 
+        setReply(null);
         setCurrThreadId(uuidv4());
-        setPrevChats([]);       
+        setPrevChats([]);
     }
 
     const changeThread = async (newThreadId) => {
         setCurrThreadId(newThreadId);
-        try{
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/thread/newThreadId`);
+        try {
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/thread/${newThreadId}`);
             const res = await response.json();
-            
 
             console.log(res);
             setPrevChats(res);
             setNewChat(false);
         }
-        catch(err){
+        catch (err) {
             console.log(err);
         }
     }
 
+
+    const deleteThread = async (threadId) =>{
+        try{
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/thread/${threadId}`, {method: "DELETE"});
+            const res = await response.json();
+            console.log(res);
+
+            //re rendering updated threads
+            setAllThreads(prev => prev.filter(thread => thread.threadId != threadId));
+            if(threadId === currThreadId){
+                createNewChat();
+            }
+        }
+        catch(err){
+            console.log(err);
+        }
+    }
     return (
         <div className="sidebar">
 
@@ -100,6 +116,10 @@ function Sidebar() {
                             onClick={() => changeThread(thread.threadId)}
                         >
                             {thread.title}
+                            <i className="fa-solid fa-xmark" onClick={(e) => {
+                                e.stopPropagation(); //stop event bubbling
+                                deleteThread(thread.threadId)
+                            }}></i>
                         </li>
                     ))
                 }

@@ -24,6 +24,7 @@ function ChatWindow() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const textareaRef = useRef(null);
+    const [isOpen, setIsOpen] = useState(false);
 
     const getReply = async () => {
 
@@ -136,6 +137,8 @@ function ChatWindow() {
     //     setPrompt("");
     // }, [reply]);
 
+
+   
     return (
         <div className="chatWindow">
 
@@ -147,13 +150,20 @@ function ChatWindow() {
                     <i className="fa-regular fa-square-caret-down"></i>
                 </span>
 
-                <div className="userIcon">
+                <div className="userIcon"  onClick={() => setIsOpen(!isOpen)}>
                     <span>
                         <i className="fa-solid fa-circle-user"></i>
                     </span>
                 </div>
             </div>
-
+            {
+                isOpen &&
+                <div className="dropDown">
+                    <div className="dropDownItem"><i className="fa-solid fa-circle-up"></i> Upgrade Plan</div>
+                    <div className="dropDownItem"><i className="fa-solid fa-sliders"></i> Settings</div>
+                    <div className="dropDownItem"><i className="fa-solid fa-arrow-right-from-bracket"></i> Log Out</div>
+                </div>
+            }
             {/* Chat messages */}
 
             <Chat></Chat>

@@ -13,7 +13,10 @@ function Chat() {
 
     // Word-by-word typing animation
     useEffect(() => {
-
+        if(reply === null){
+            setLatestReply(null);
+            return;
+        }
         if (!prevChats?.length || typeof reply !== "string") {
             setLatestReply("");
             return;

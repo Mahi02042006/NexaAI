@@ -192,3 +192,48 @@ input:focus {
     font-weight: 400;
     color: #b4b4b4;
 }
+
+
+.dropDown{
+    position: absolute;
+    top: 4rem;
+    right: 1rem;
+    width: 150px;
+    background-color: #323232;
+    padding: 0.3rem 0.5rem;
+    border-radius: 6px;
+    text-align: left;
+    z-index: 1000;
+    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+}
+.dropDownItem{
+    font-size: 0.9rem;
+    margin: 0.3rem 0rem;
+    padding: 0.5rem 0.2rem;
+    cursor: pointer;
+}
+.dropDownItem:hover{
+    background-color: rgba(180, 180, 180, 0.1);
+    border-radius: 6px;
+}
+.fa-arrow-right-from-bracket{
+    color: #f87171;
+}
+.userIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0.8rem 1.5rem;
+    background: transparent;
+    cursor: pointer;
+}
+
+.userIcon i {
+    font-size: 28px;
+    color: #d4d4d4;
+    transition: color 0.2s ease;
+}
+
+.userIcon:hover i {
+    color: #ffffff;
+}
