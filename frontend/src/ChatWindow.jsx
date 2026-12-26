@@ -1,15 +1,44 @@
 import "./ChatWindow.css";
 import Chat from "./Chat.jsx";
-import { useContext, useState } from "react";
+import { useContext, useState, useRef } from "react";
 import MyContext from "./MyContext.jsx";
 
 function ChatWindow() {
-    const { currThreadId, setCurrThreadId, prompt, setPrompt, reply, setReply } = useContext(MyContext);
+
+    const {
+        currThreadId,
+        setCurrThreadId,
+        prompt,
+        setPrompt,
+        reply,
+        setReply
+    } = useContext(MyContext);
+
     const [message, setMessage] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    const textareaRef = useRef(null);
 
     const getReply = async () => {
-        if (!message.trim()) return;
+
+        if (!message.trim() || loading) return;
+
+        if (!currThreadId) {
+            setError("Thread ID is missing.");
+            return;
+        }
+
+        if (!import.meta.env.VITE_API_URL) {
+            setError("Backend API URL is not configured.");
+            return;
+        }
+
+        setLoading(true);
+        setError("");
+
         try {
+
             const response = await fetch(
                 `${import.meta.env.VITE_API_URL}/api/chat`,
                 {
@@ -19,27 +48,61 @@ function ChatWindow() {
                     },
                     body: JSON.stringify({
                         threadId: currThreadId,
-                        message: prompt
+                        message: message.trim()
                     })
                 }
             );
 
-            const data = await response.json();
+            const rawResponse = await response.text();
 
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to get response");
+            console.log("Status:", response.status);
+            console.log("URL:", response.url);
+            console.log("Raw response:", rawResponse);
+
+            const data = rawResponse
+                ? JSON.parse(rawResponse)
+                : null;
+
+            if (!response.ok || !data) {
+                throw new Error(
+                    data?.error || "Failed to get response"
+                );
             }
 
-            console.log(data);
+            if (typeof data.reply !== "string") {
+                throw new Error("Invalid AI response.");
+            }
+
+            // Update Context
+            setPrompt(message.trim());
+            setReply(data.reply);
+
+            // Clear textarea
             setMessage("");
 
+            // Reset textarea height
+            if (textareaRef.current) {
+                textareaRef.current.style.height = "auto";
+            }
+
         } catch (err) {
+
             console.error("Error fetching reply:", err);
+            setError(
+                err.message || "Something went wrong. Try again."
+            );
+
+        } finally {
+
+            setLoading(false);
+
         }
     };
 
     return (
         <div className="chatWindow">
+
+            {/* Navbar */}
 
             <div className="navbar">
                 <span>
@@ -54,30 +117,67 @@ function ChatWindow() {
                 </div>
             </div>
 
+            {/* Chat messages */}
+
             <Chat />
 
+            {/* Chat input */}
+
             <div className="chatInput">
+
+                {/* Error message */}
+
+                {error && (
+                    <p style={{
+                        color: "#f87171",
+                        fontSize: "14px"
+                    }}>
+                        {error}
+                    </p>
+                )}
+
                 <div className="userInput">
 
                     <textarea
+                        ref={textareaRef}
                         placeholder="Ask Anything"
                         value={message}
                         rows={1}
-                        onChange={(e) => setMessage(e.target.value)}
+                        disabled={loading}
+
+                        onChange={(e) => {
+                            setMessage(e.target.value);
+                        }}
+
                         onInput={(e) => {
                             e.target.style.height = "auto";
-                            e.target.style.height = `${e.target.scrollHeight}px`;
+                            e.target.style.height =
+                                `${e.target.scrollHeight}px`;
                         }}
+
                         onKeyDown={(e) => {
-                            if (e.key === "Enter" && !e.shiftKey) {
+                            if (
+                                e.key === "Enter" &&
+                                !e.shiftKey
+                            ) {
                                 e.preventDefault();
                                 getReply();
                             }
                         }}
                     />
 
-                    <button id="submit" type="button" onClick={getReply}>
-                        <i className="fa-solid fa-paper-plane"></i>
+                    <button
+                        id="submit"
+                        type="button"
+                        onClick={getReply}
+                        disabled={loading || !message.trim()}
+                        aria-label="Send message"
+                    >
+                        {loading ? (
+                            <i className="fa-solid fa-spinner fa-spin"></i>
+                        ) : (
+                            <i className="fa-solid fa-paper-plane"></i>
+                        )}
                     </button>
 
                 </div>
@@ -86,6 +186,7 @@ function ChatWindow() {
                     NexaAI can make mistakes. Check important info.
                     See Cookie Preferences.
                 </p>
+
             </div>
         </div>
     );
