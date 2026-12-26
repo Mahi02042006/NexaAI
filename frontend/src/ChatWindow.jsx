@@ -14,15 +14,17 @@ function ChatWindow() {
         reply,
         setReply,
         prevChats,
-        setPrevChats
+        setPrevChats,
+        newChat,
+        setNewChat
     } = useContext(MyContext);
 
-    
+
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const textareaRef = useRef(null);
-    
+
     const getReply = async () => {
 
         if (!message.trim() || loading) return;
@@ -77,8 +79,24 @@ function ChatWindow() {
             }
 
             // Update Context
+            // Update Context
             setPrompt(message.trim());
             setReply(data.reply);
+
+            // Add messages to chat history
+            setPrevChats(prev => [
+                ...prev,
+                {
+                    role: "user",
+                    content: message.trim()
+                },
+                {
+                    role: "assistant",
+                    content: data.reply
+                }
+            ]);
+
+            setNewChat(false);
 
             // Clear textarea
             setMessage("");
@@ -102,21 +120,21 @@ function ChatWindow() {
         }
     };
 
-    //append new chat to prev chats
-    useEffect (() => {
-        if(prompt && reply){
-            setPrevChats(prevChats => {
-                [...prevChats, {
-                    role: "user",
-                    content: prompt
-                },{
-                    role: "assistant",
-                    message: reply
-                }]
-            });
-        }
-        setPrompt("");
-    }, [reply] );
+    // append new chat to prev chats
+    // useEffect(() => {
+    //     if (prompt && reply) {
+    //         setPrevChats(prevChats => {
+    //             [...prevChats, {
+    //                 role: "user",
+    //                 content: prompt
+    //             }, {
+    //                 role: "assistant",
+    //                 content: reply
+    //             }]
+    //         });
+    //     }
+    //     setPrompt("");
+    // }, [reply]);
 
     return (
         <div className="chatWindow">

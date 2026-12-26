@@ -1,21 +1,28 @@
 import "dotenv/config";
-const getOpenAIAPIResponse = async(message) => {
-    
+import nexaPrompt from "../utils/nexaPrompt.js";
+const getOpenAIAPIResponse = async (message) => {
+
     const options = {
         method: "POST",
-        headers:{
+        headers: {
             "Content-Type": "application/json",
-            "Authorization" : `Bearer ${process.env.GEMINI_API_KEY}`
+            "Authorization": `Bearer ${process.env.GEMINI_API_KEY}`
         },
         body: JSON.stringify({
             model: "gemini-3.5-flash-lite",
-            messages: [{
-                role : "user",
-                content: message
-            }]
+            messages: [
+                {
+                    role: "system",
+                    content: nexaPrompt
+                },
+                {
+                    role: "user",
+                    content: message
+                }
+            ]
         })
     };
-    try{
+    try {
         const response = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", options);
         const data = await response.json();
         //console.log(data);
@@ -27,7 +34,7 @@ const getOpenAIAPIResponse = async(message) => {
             reply: data.choices[0].message.content
         });*/
         return data.choices[0].message.content;
-    }catch(err){
+    } catch (err) {
         console.log(err);
     }
 }
