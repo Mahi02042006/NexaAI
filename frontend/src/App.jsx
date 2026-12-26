@@ -10,10 +10,14 @@ function App() {
   const [currThreadId, setCurrThreadId] = useState(() => uuidv4());
   const [prompt, setPrompt] = useState("");
   const [reply, setReply] = useState(null);
+  const [prevChats, setPrevChats] = useState([]);
+  const [newChat, setNewChat] = useState(true);
   const providerValues = {
     prompt, setPrompt,
     reply, setReply,
-    currThreadId,setCurrThreadId
+    currThreadId,setCurrThreadId,
+    newChat, setNewChat,
+    prevChats, setPrevChats
   }; //passing down values from here  
   return (
     <div className='app'>

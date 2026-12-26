@@ -1,7 +1,8 @@
 import "./ChatWindow.css";
 import Chat from "./Chat.jsx";
-import { useContext, useState, useRef } from "react";
+import { useContext, useState, useRef, useEffect } from "react";
 import MyContext from "./MyContext.jsx";
+import { BeatLoader } from "react-spinners";
 
 function ChatWindow() {
 
@@ -11,15 +12,17 @@ function ChatWindow() {
         prompt,
         setPrompt,
         reply,
-        setReply
+        setReply,
+        prevChats,
+        setPrevChats
     } = useContext(MyContext);
 
+    
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-
     const textareaRef = useRef(null);
-
+    
     const getReply = async () => {
 
         if (!message.trim() || loading) return;
@@ -99,6 +102,22 @@ function ChatWindow() {
         }
     };
 
+    //append new chat to prev chats
+    useEffect (() => {
+        if(prompt && reply){
+            setPrevChats(prevChats => {
+                [...prevChats, {
+                    role: "user",
+                    content: prompt
+                },{
+                    role: "assistant",
+                    message: reply
+                }]
+            });
+        }
+        setPrompt("");
+    }, [reply] );
+
     return (
         <div className="chatWindow">
 
@@ -119,8 +138,14 @@ function ChatWindow() {
 
             {/* Chat messages */}
 
-            <Chat />
-
+            <Chat></Chat>
+            <BeatLoader
+                color="#ffffff"
+                size={8}
+                margin={1}
+                speedMultiplier={0.9}
+                loading={loading}
+            />
             {/* Chat input */}
 
             <div className="chatInput">
