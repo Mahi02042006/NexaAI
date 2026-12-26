@@ -4,7 +4,7 @@ import { useContext, useState } from "react";
 import MyContext from "./MyContext.jsx";
 
 function ChatWindow() {
-    const { threadId, setThreadId, prompt, setPrompt, reply, setReply } = useContext(MyContext);
+    const { currThreadId, setCurrThreadId, prompt, setPrompt, reply, setReply } = useContext(MyContext);
     const [message, setMessage] = useState("");
 
     const getReply = async () => {
@@ -18,8 +18,8 @@ function ChatWindow() {
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
-                        threadId,
-                        message
+                        threadId: currThreadId,
+                        message: prompt
                     })
                 }
             );

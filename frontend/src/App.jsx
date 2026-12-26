@@ -7,13 +7,13 @@ import { v4 as uuidv4 } from "uuid";
 
 
 function App() {
-  const [threadId, setThreadId] = useState(() => uuidv4());
+  const [currThreadId, setCurrThreadId] = useState(() => uuidv4());
   const [prompt, setPrompt] = useState("");
   const [reply, setReply] = useState(null);
   const providerValues = {
     prompt, setPrompt,
     reply, setReply,
-    threadId,setThreadId
+    currThreadId,setCurrThreadId
   }; //passing down values from here  
   return (
     <div className='app'>
