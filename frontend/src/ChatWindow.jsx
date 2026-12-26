@@ -25,7 +25,15 @@ function ChatWindow() {
             </div>
             <Chat></Chat>           
             <div className="chatInput">
-
+                <div className="userInput">
+                    <input placeholder="Ask Anything">
+                    
+                    </input>
+                    <div id="submit"><i class="fa-solid fa-paper-plane"></i></div>
+                </div>
+                <p className="info ">
+                    NexaAI can make mistakes. Check important  info. See Cookie Prefrences.
+                </p>
             </div>
         </div>
     );
