@@ -143,7 +143,23 @@ function ChatWindow() {
                 }
             );
 
-            const data = await response.json();
+            const rawResponse = await response.text();
+
+            console.log("Regenerate Status:", response.status);
+            console.log("Regenerate URL:", response.url);
+            console.log("Regenerate Response:", rawResponse);
+
+            if (
+                !response.headers
+                    .get("content-type")
+                    ?.includes("application/json")
+            ) {
+                throw new Error(
+                    `Backend returned a non-JSON response (${response.status}). Check the API route.`
+                );
+            }
+
+            const data = JSON.parse(rawResponse);
 
             if (!response.ok) {
                 throw new Error(
@@ -163,7 +179,7 @@ function ChatWindow() {
 
         } catch (err) {
 
-            console.error(err);
+            console.error("Regeneration Error:", err);
             setError(err.message);
 
         } finally {
@@ -218,7 +234,7 @@ function ChatWindow() {
             }
             {/* Chat messages */}
 
-            <Chat regenerateReply={regenerateReply}/>
+            <Chat regenerateReply={regenerateReply} />
             <BeatLoader
                 color="#ffffff"
                 size={8}

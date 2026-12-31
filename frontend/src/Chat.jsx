@@ -5,7 +5,9 @@ import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import "highlight.js/styles/github-dark.css";
 
+// Copy Button Component
 function CopyButton({ getText, label = "Copy" }) {
+
     const [copied, setCopied] = useState(false);
     const timer = useRef(null);
 
@@ -16,6 +18,7 @@ function CopyButton({ getText, label = "Copy" }) {
     const handleCopy = async () => {
         try {
             await navigator.clipboard.writeText(getText());
+
             setCopied(true);
 
             clearTimeout(timer.current);
@@ -23,6 +26,7 @@ function CopyButton({ getText, label = "Copy" }) {
             timer.current = setTimeout(() => {
                 setCopied(false);
             }, 2000);
+
         } catch (err) {
             console.error("Failed to copy:", err);
         }
@@ -46,11 +50,15 @@ function CopyButton({ getText, label = "Copy" }) {
         </button>
     );
 }
+
+// Code Block Component
 function CodeBlock({ children }) {
+
     const codeRef = useRef(null);
 
     return (
         <div className="codeBlock">
+
             <div className="codeHeader">
                 <span>Code</span>
 
@@ -65,41 +73,12 @@ function CodeBlock({ children }) {
             <pre ref={codeRef}>
                 {children}
             </pre>
+
         </div>
     );
 }
 
-{
-    (!isLatestReply || latestReply === chat.content) && (
-
-        <div className="messageActions">
-
-            <CopyButton
-                getText={() => chat.content}
-                label="Copy response"
-            />
-
-            {idx === prevChats.length - 1 && (
-                <button
-                    type="button"
-                    className="regenerateBtn"
-                    onClick={regenerateReply}
-                    disabled={loading}
-                    title="Regenerate response"
-                    aria-label="Regenerate response"
-                >
-                    <i className={
-                        loading
-                            ? "fa-solid fa-spinner fa-spin"
-                            : "fa-solid fa-rotate-right"
-                    }></i>
-                </button>
-            )}
-
-        </div>
-    )
-}
-
+// Main Chat Component
 function Chat({ regenerateReply }) {
 
     const {
@@ -109,15 +88,16 @@ function Chat({ regenerateReply }) {
         loading
     } = useContext(MyContext);
 
-
     const [latestReply, setLatestReply] = useState("");
 
     // Word-by-word typing animation
     useEffect(() => {
+
         if (reply === null) {
             setLatestReply(null);
             return;
         }
+
         if (!prevChats?.length || typeof reply !== "string") {
             setLatestReply("");
             return;
@@ -169,17 +149,19 @@ function Chat({ regenerateReply }) {
                                     ? "userDiv"
                                     : "gptDiv"
                             }
-                            key={idx}
+                            key={chat._id || idx}
                         >
 
                             {chat.role === "user" ? (
 
+                                // User Message
                                 <p className="userMessage">
                                     {chat.content}
                                 </p>
 
                             ) : (
 
+                                // Nexa Response
                                 <div className="gptMessage">
 
                                     <ReactMarkdown
@@ -195,17 +177,42 @@ function Chat({ regenerateReply }) {
                                         }
                                     </ReactMarkdown>
 
-                                    {(!isLatestReply || latestReply === chat.content) && (
-                                        <div className="messageActions">
-                                            <CopyButton
-                                                getText={() => chat.content}
-                                                label="Copy response"
-                                            />
-                                        </div>
-                                    )}
+                                    {/* Message Action Buttons */}
+                                    {(!isLatestReply ||
+                                        latestReply === chat.content) && (
+
+                                            <div className="messageActions">
+
+                                                {/* Copy Response */}
+                                                <CopyButton
+                                                    getText={() => chat.content}
+                                                    label="Copy response"
+                                                />
+
+                                                {/* Regenerate Response */}
+                                                {idx === prevChats.length - 1 && (
+
+                                                    <button
+                                                        type="button"
+                                                        className="regenerateBtn"
+                                                        onClick={regenerateReply}
+                                                        disabled={loading}
+                                                        title="Regenerate response"
+                                                        aria-label="Regenerate response"
+                                                    >
+                                                        <i className={
+                                                            loading
+                                                                ? "fa-solid fa-spinner fa-spin"
+                                                                : "fa-solid fa-rotate-right"
+                                                        }></i>
+                                                    </button>
+
+                                                )}
+
+                                            </div>
+                                        )}
 
                                 </div>
-
                             )}
 
                         </div>

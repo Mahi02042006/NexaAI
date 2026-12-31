@@ -14,7 +14,9 @@ function Sidebar() {
         setPrompt,
         setReply,
         setCurrThreadId,
-        setPrevChats
+        setPrevChats,
+        loading,
+        setLoading
     } = useContext(MyContext);
 
     useEffect(() => {
