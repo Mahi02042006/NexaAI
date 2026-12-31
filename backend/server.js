@@ -34,6 +34,7 @@ const PORT = process.env.PORT || 8000;
 
 const allowedOrigins = [
     "http://localhost:5173",
+    "https://nexaai02.vercel.app",
     "https://nexaai02-git-main-projects-by-mahi.vercel.app",
     process.env.FRONTEND_URL
 ].filter(Boolean);
