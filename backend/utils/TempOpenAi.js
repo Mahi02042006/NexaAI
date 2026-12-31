@@ -1,7 +1,23 @@
 import "dotenv/config";
 import nexaPrompt from "./NexaPrompt.js";
 
-const getOpenAIAPIResponse = async (message, image = null) => {
+const getOpenAIAPIResponse = async (
+    message,
+    image = null,
+    history = []
+) => {
+    //remebers latest converssation
+    const conversationHistory = history
+        .filter(chat =>
+            ["user", "assistant"].includes(chat.role) &&
+            typeof chat.content === "string" &&
+            chat.content.trim()
+        )
+        .slice(-12)
+        .map(chat => ({
+            role: chat.role,
+            content: chat.content
+        }));
     // Handle PDF documents
     if (image?.mimetype === "application/pdf") {
 
@@ -26,6 +42,19 @@ const getOpenAIAPIResponse = async (message, image = null) => {
                     },
 
                     contents: [
+
+                        ...conversationHistory.map(chat => ({
+                            role: chat.role === "assistant"
+                                ? "model"
+                                : "user",
+
+                            parts: [
+                                {
+                                    text: chat.content
+                                }
+                            ]
+                        })),
+
                         {
                             role: "user",
 
@@ -41,6 +70,7 @@ const getOpenAIAPIResponse = async (message, image = null) => {
                                 }
                             ]
                         }
+
                     ]
                 })
             }
@@ -99,6 +129,7 @@ const getOpenAIAPIResponse = async (message, image = null) => {
                     role: "system",
                     content: nexaPrompt
                 },
+                ...conversationHistory,
                 {
                     role: "user",
                     content: userContent

@@ -303,7 +303,8 @@ router.post("/chat", uploadImage, async (req, res) => {
         // Generate Nexa response
         const assistantReply = await getOpenAIAPIRespons(
             userMessage,
-            image || null
+            image || null,
+            thread.messages
         );
 
         if (
@@ -429,7 +430,9 @@ router.post("/chat/regenerate", async (req, res) => {
 
         // Generate a new response
         const newReply = await getOpenAIAPIRespons(
-            lastUserMessage.content
+            lastUserMessage.content,
+            null,
+            messages.slice(0, lastIndex - 1)
         );
 
         if (
@@ -579,7 +582,9 @@ router.post("/chat/edit", async (req, res) => {
 
         // Generate a response for the edited message
         const newReply = await getOpenAIAPIRespons(
-            editedMessage
+            editedMessage,
+            null,
+            messages.slice(0, messageIndex)
         );
 
         if (
