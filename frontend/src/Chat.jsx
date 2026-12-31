@@ -4,6 +4,12 @@ import MyContext from "./MyContext.jsx";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import "highlight.js/styles/github-dark.css";
+const {
+    newChat,
+    prevChats,
+    reply,
+    loading
+} = useContext(MyContext);
 
 function CopyButton({ getText, label = "Copy" }) {
     const [copied, setCopied] = useState(false);
@@ -68,7 +74,39 @@ function CodeBlock({ children }) {
         </div>
     );
 }
-function Chat() {
+
+{
+    (!isLatestReply || latestReply === chat.content) && (
+
+        <div className="messageActions">
+
+            <CopyButton
+                getText={() => chat.content}
+                label="Copy response"
+            />
+
+            {idx === prevChats.length - 1 && (
+                <button
+                    type="button"
+                    className="regenerateBtn"
+                    onClick={regenerateReply}
+                    disabled={loading}
+                    title="Regenerate response"
+                    aria-label="Regenerate response"
+                >
+                    <i className={
+                        loading
+                            ? "fa-solid fa-spinner fa-spin"
+                            : "fa-solid fa-rotate-right"
+                    }></i>
+                </button>
+            )}
+
+        </div>
+    )
+}
+
+function Chat({ regenerateReply }) {
 
     const { newChat, prevChats, reply } = useContext(MyContext);
 

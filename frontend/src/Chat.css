@@ -400,3 +400,28 @@ pre{
 }
 
 
+/* Regenerate response button */
+
+.regenerateBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: #a0a0a0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.regenerateBtn:hover {
+    background-color: #353535;
+    color: #ffffff;
+}
+
+.regenerateBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

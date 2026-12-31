@@ -139,4 +139,92 @@ router.post("/chat", async (req, res) => {
     }
 });
 
+
+//POST: Regenrate resopnse
+router.post("/chat/regenerate", async (req, res) => {
+
+    const { threadId } = req.body;
+
+    if (!threadId) {
+        return res.status(400).json({
+            error: "Thread ID is required."
+        });
+    }
+
+    try {
+
+        const thread = await TempThread.findOne({
+            threadId
+        });
+
+        if (!thread) {
+            return res.status(404).json({
+                error: "Thread not found."
+            });
+        }
+
+        const messages = thread.messages;
+        const lastIndex = messages.length - 1;
+
+        const lastReply = messages[lastIndex];
+        const lastUserMessage = messages[lastIndex - 1];
+
+        if (
+            lastReply?.role !== "assistant" ||
+            lastUserMessage?.role !== "user"
+        ) {
+            return res.status(400).json({
+                error: "No response to regenerate."
+            });
+        }
+
+        // Generate a new response
+        const newReply = await getOpenAIAPIRespons(
+            lastUserMessage.content
+        );
+
+        if (typeof newReply !== "string" || !newReply.trim()) {
+            throw new Error("Invalid AI response.");
+        }
+
+        // Replace the last response only if chat is unchanged
+        const updatedThread = await TempThread.findOneAndUpdate(
+            {
+                threadId,
+                messages: { $size: messages.length },
+                [`messages.${lastIndex}.role`]: "assistant",
+                [`messages.${lastIndex}.content`]: lastReply.content,
+                [`messages.${lastIndex - 1}.content`]: lastUserMessage.content
+            },
+            {
+                $set: {
+                    [`messages.${lastIndex}.content`]: newReply,
+                    updatedAt: new Date()
+                }
+            },
+            { new: true }
+        );
+
+        if (!updatedThread) {
+            return res.status(409).json({
+                error: "Chat has changed. Please try again."
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            reply: newReply,
+            thread: updatedThread
+        });
+
+    } catch (err) {
+
+        console.error(err);
+
+        res.status(500).json({
+            error: "Failed to regenerate response."
+        });
+
+    }
+});
 export default router;

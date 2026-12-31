@@ -21,10 +21,10 @@ function ChatWindow() {
 
 
     const [message, setMessage] = useState("");
-    const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const textareaRef = useRef(null);
     const [isOpen, setIsOpen] = useState(false);
+    const { loading, setLoading } = useContext(MyContext);
 
     const getReply = async () => {
 
@@ -121,6 +121,58 @@ function ChatWindow() {
         }
     };
 
+    const regenerateReply = async () => {
+
+        if (loading || !currThreadId) return;
+
+        setLoading(true);
+        setError("");
+
+        try {
+
+            const response = await fetch(
+                `${import.meta.env.VITE_API_URL}/api/chat/regenerate`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        threadId: currThreadId
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Failed to regenerate response."
+                );
+            }
+
+            if (
+                typeof data.reply !== "string" ||
+                !Array.isArray(data.thread?.messages)
+            ) {
+                throw new Error("Invalid AI response.");
+            }
+
+            setPrevChats(data.thread.messages);
+            setReply(data.reply);
+
+        } catch (err) {
+
+            console.error(err);
+            setError(err.message);
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
+
     // append new chat to prev chats
     // useEffect(() => {
     //     if (prompt && reply) {
@@ -138,7 +190,7 @@ function ChatWindow() {
     // }, [reply]);
 
 
-   
+
     return (
         <div className="chatWindow">
 
@@ -150,7 +202,7 @@ function ChatWindow() {
                     <i className="fa-regular fa-square-caret-down"></i>
                 </span>
 
-                <div className="userIcon"  onClick={() => setIsOpen(!isOpen)}>
+                <div className="userIcon" onClick={() => setIsOpen(!isOpen)}>
                     <span>
                         <i className="fa-solid fa-circle-user"></i>
                     </span>
@@ -166,7 +218,7 @@ function ChatWindow() {
             }
             {/* Chat messages */}
 
-            <Chat></Chat>
+            <Chat regenerateReply={regenerateReply}/>
             <BeatLoader
                 color="#ffffff"
                 size={8}

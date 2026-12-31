@@ -13,13 +13,15 @@ function App() {
   const [prevChats, setPrevChats] = useState([]);
   const [newChat, setNewChat] = useState(true);
   const [allThreads, setAllThreads] = useState([]);
+  const [loading, setLoading] = useState(false);
   const providerValues = {
     prompt, setPrompt,
     reply, setReply,
     currThreadId,setCurrThreadId,
     newChat, setNewChat,
     prevChats, setPrevChats,
-    allThreads, setAllThreads
+    allThreads, setAllThreads,
+    loading, setLoading,
   }; //passing down values from here  
   return (
     <div className='app'>

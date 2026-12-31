@@ -51,6 +51,7 @@ function Sidebar() {
     }, [currThreadId, prevChats.length, setAllThreads]);
 
     const createNewChat = () => {
+        if (loading) return;
         setNewChat(true);
         setPrompt("");
         setReply(null);
@@ -59,34 +60,59 @@ function Sidebar() {
     }
 
     const changeThread = async (newThreadId) => {
-        setCurrThreadId(newThreadId);
+
+        if (loading) return;
+
+        setLoading(true);
+
         try {
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/thread/${newThreadId}`);
-            const res = await response.json();
 
-            console.log(res);
-            setPrevChats(res);
+            const response = await fetch(
+                `${import.meta.env.VITE_API_URL}/api/thread/${newThreadId}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to load chat.");
+            }
+
+            const data = await response.json();
+
+            if (!Array.isArray(data)) {
+                throw new Error("Invalid chat history.");
+            }
+
+            setCurrThreadId(newThreadId);
+            setPrompt("");
+            setReply(null);
+            setPrevChats(data);
             setNewChat(false);
+
+        } catch (err) {
+
+            console.error(err);
+
+        } finally {
+
+            setLoading(false);
+
         }
-        catch (err) {
-            console.log(err);
-        }
-    }
+    };
 
 
-    const deleteThread = async (threadId) =>{
-        try{
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/thread/${threadId}`, {method: "DELETE"});
+    const deleteThread = async (threadId) => {
+        try {
+            if (loading) return;
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/thread/${threadId}`, { method: "DELETE" });
             const res = await response.json();
             console.log(res);
 
             //re rendering updated threads
             setAllThreads(prev => prev.filter(thread => thread.threadId != threadId));
-            if(threadId === currThreadId){
+            if (threadId === currThreadId) {
                 createNewChat();
             }
         }
-        catch(err){
+        catch (err) {
             console.log(err);
         }
     }
