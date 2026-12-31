@@ -237,3 +237,93 @@ input:focus {
 .userIcon:hover i {
     color: #ffffff;
 }
+/* Microphone Button */
+
+.micBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+
+    border: none;
+    border-radius: 50%;
+    background-color: transparent;
+    color: #b4b4b4;
+
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.micBtn:hover {
+    background-color: #424242;
+    color: #ffffff;
+}
+
+.micBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Active Microphone */
+
+.micBtn.listening {
+    background-color: #dc2626;
+    color: #ffffff;
+    animation: micPulse 1.5s infinite;
+}
+
+@keyframes micPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4);
+    }
+
+    50% {
+        box-shadow: 0 0 0 6px rgba(220, 38, 38, 0);
+    }
+}
+
+/* Listening Status */
+
+.voiceStatus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    color: #f87171;
+    font-size: 0.85rem;
+    margin-bottom: 10px;
+}
+
+.recordingDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #ef4444;
+
+    animation: recordingBlink 1s infinite;
+}
+
+@keyframes recordingBlink {
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.3;
+    }
+}
+
+.micBtn {
+    width: 42px;
+    height: 42px;
+    transform: translateY(5px);
+}
+
+.micBtn i {
+    font-size: 1.5rem;
+}

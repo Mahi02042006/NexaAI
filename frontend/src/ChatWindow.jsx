@@ -25,10 +25,11 @@ function ChatWindow() {
     const textareaRef = useRef(null);
     const [isOpen, setIsOpen] = useState(false);
     const { loading, setLoading } = useContext(MyContext);
-
+    const [isListening, setIsListening] = useState(false);
+    const recognitionRef = useRef(null);
     const getReply = async () => {
 
-        if (!message.trim() || loading) return;
+        if (!message.trim() || loading || isListening) return;
 
         if (!currThreadId) {
             setError("Thread ID is missing.");
@@ -282,7 +283,146 @@ function ChatWindow() {
     //     }
     //     setPrompt("");
     // }, [reply]);
+    useEffect(() => {
 
+        setIsListening(false);
+
+        return () => {
+
+            const recognition = recognitionRef.current;
+
+            if (recognition) {
+
+                recognition.onstart = null;
+                recognition.onresult = null;
+                recognition.onerror = null;
+                recognition.onend = null;
+
+                recognition.abort();
+                recognitionRef.current = null;
+
+            }
+
+        };
+
+    }, [currThreadId]);
+    useEffect(() => {
+
+        if (textareaRef.current) {
+
+            textareaRef.current.style.height = "auto";
+
+            textareaRef.current.style.height =
+                `${textareaRef.current.scrollHeight}px`;
+
+        }
+
+    }, [message]);
+    const toggleVoiceInput = () => {
+
+        // Stop recording if already listening
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+            return;
+        }
+
+        if (loading) return;
+
+        const SpeechRecognition =
+            window.SpeechRecognition ||
+            window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            setError(
+                "Voice input is not supported in this browser."
+            );
+            return;
+        }
+
+        setError("");
+
+        const recognition = new SpeechRecognition();
+
+        recognition.lang = "en-IN";
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognitionRef.current = recognition;
+
+        // Preserve any previously typed text
+        const existingMessage = message.trimEnd();
+
+        recognition.onstart = () => {
+
+            setIsListening(true);
+
+        };
+
+        recognition.onresult = (event) => {
+
+            let transcript = "";
+
+            for (let i = 0; i < event.results.length; i++) {
+
+                transcript += event.results[i][0].transcript;
+
+            }
+
+            setMessage(
+                [existingMessage, transcript.trim()]
+                    .filter(Boolean)
+                    .join(" ")
+            );
+
+        };
+
+        recognition.onerror = (event) => {
+
+            console.error("Speech recognition error:", event.error);
+
+            if (event.error === "not-allowed") {
+
+                setError("Please allow microphone access.");
+
+            } else if (event.error === "no-speech") {
+
+                setError("No speech detected. Please try again.");
+
+            } else if (event.error !== "aborted") {
+
+                setError("Voice recognition failed. Please try again.");
+
+            }
+
+            setIsListening(false);
+
+        };
+
+        recognition.onend = () => {
+
+            setIsListening(false);
+
+            if (recognitionRef.current === recognition) {
+                recognitionRef.current = null;
+            }
+
+        };
+
+        try {
+
+            setIsListening(true);
+            recognition.start();
+
+        } catch (err) {
+
+            console.error(err);
+            recognitionRef.current = null;
+            setIsListening(false);
+            setError("Unable to start voice input.");
+
+        }
+
+    };
 
 
     return (
@@ -328,7 +468,12 @@ function ChatWindow() {
             <div className="chatInput">
 
                 {/* Error message */}
-
+                {isListening && (
+                    <div className="voiceStatus">
+                        <span className="recordingDot"></span>
+                        Listening...
+                    </div>
+                )}
                 {error && (
                     <p style={{
                         color: "#f87171",
@@ -345,7 +490,7 @@ function ChatWindow() {
                         placeholder="Ask Anything"
                         value={message}
                         rows={1}
-                        disabled={loading}
+                        disabled={loading || isListening}
 
                         onChange={(e) => {
                             setMessage(e.target.value);
@@ -367,12 +512,26 @@ function ChatWindow() {
                             }
                         }}
                     />
-
+                    <button
+                        type="button"
+                        className={`micBtn ${isListening ? "listening" : ""}`}
+                        onClick={toggleVoiceInput}
+                        disabled={loading}
+                        title={isListening ? "Stop listening" : "Voice input"}
+                        aria-label={isListening ? "Stop listening" : "Voice input"}
+                        aria-pressed={isListening}
+                    >
+                        <i className={
+                            isListening
+                                ? "fa-solid fa-stop"
+                                : "fa-solid fa-microphone"
+                        }></i>
+                    </button>
                     <button
                         id="submit"
                         type="button"
                         onClick={getReply}
-                        disabled={loading || !message.trim()}
+                        disabled={loading || isListening || !message.trim()}
                         aria-label="Send message"
                     >
                         {loading ? (
