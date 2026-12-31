@@ -327,3 +327,216 @@ input:focus {
 .micBtn i {
     font-size: 1.5rem;
 }
+
+/* Attachment Button */
+
+.attachBtn {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: #b4b4b4;
+
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.attachBtn:hover {
+    background-color: #424242;
+    color: #ffffff;
+}
+
+.attachBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Image Preview */
+
+.attachmentPreview {
+    position: relative;
+    width: fit-content;
+
+    align-self: flex-start;
+    margin-left: 10%;
+    margin-top: 10px;
+    margin-bottom: 12px;
+}
+
+.attachmentPreview img {
+    display: block;
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 1px solid #555555;
+}
+
+/* Remove Attachment */
+
+.removeImageBtn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+
+    width: 24px;
+    height: 24px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #ffffff;
+    color: #212121;
+    border: none;
+    border-radius: 50%;
+
+    padding: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.removeImageBtn i {
+    color: #212121 !important;
+    font-size: 0.9rem !important;
+}
+
+.removeImageBtn:hover {
+    background-color: #dddddd;
+}
+
+.userInput {
+    gap: 8px;
+    align-items: center;
+}
+
+.userInput .attachBtn,
+.userInput .micBtn {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.attachBtn {
+    width: 36px;
+    height: 36px;
+}
+
+
+/* Consistent button dimensions */
+
+.userInput .attachBtn,
+.userInput .micBtn,
+.userInput #submit {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    transform: none;
+}
+
+
+.userInput .attachBtn,
+.userInput .micBtn,
+.userInput #submit {
+    width: 35px;
+    height: 35px;
+    min-width: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    flex-shrink: 0;
+    border-radius: 50%;
+    transform: none;
+}
+
+.userInput .attachBtn i,
+.userInput .micBtn i,
+.userInput #submit i {
+    font-size: 21px;
+    line-height: 1;
+}
+
+.userInput {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.removeImageBtn {
+    position: absolute;
+    top: -15px;
+    right: -15px;
+}
+
+/* PDF Attachment Preview */
+
+.pdfPreview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    background-color: #303030;
+    border: 1px solid #454545;
+    border-radius: 12px;
+
+    padding: 12px;
+    width: 260px;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.pdfIcon {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background-color: #c62828;
+    border-radius: 8px;
+
+    color: #ffffff;
+    font-size: 1.4rem;
+}
+
+.pdfDetails {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.pdfName {
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 500;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pdfSize {
+    color: #a0a0a0;
+    font-size: 0.75rem;
+}

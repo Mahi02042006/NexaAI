@@ -27,99 +27,122 @@ function ChatWindow() {
     const { loading, setLoading } = useContext(MyContext);
     const [isListening, setIsListening] = useState(false);
     const recognitionRef = useRef(null);
+    const [selectedImage, setSelectedImage] = useState(null);
+    const [imagePreview, setImagePreview] = useState(null);
+
+    const fileInputRef = useRef(null);
     const getReply = async () => {
 
-        if (!message.trim() || loading || isListening) return;
+        if (
+            loading ||
+            isListening ||
+            (!message.trim() && !selectedImage)
+        ) {
+            return;
+        }
 
         if (!currThreadId) {
             setError("Thread ID is missing.");
             return;
         }
 
-        if (!import.meta.env.VITE_API_URL) {
-            setError("Backend API URL is not configured.");
-            return;
-        }
-
         setLoading(true);
         setError("");
 
+        const userMessage =
+            message.trim() ||
+            (
+                selectedImage?.type === "application/pdf"
+                    ? "Summarize and explain this PDF document."
+                    : "Describe and analyze this image."
+            );
+
         try {
+
+            const options = {
+                method: "POST"
+            };
+
+            if (selectedImage) {
+
+                // Image + text request
+                const formData = new FormData();
+
+                formData.append("threadId", currThreadId);
+                formData.append("message", userMessage);
+                formData.append("image", selectedImage);
+
+                options.body = formData;
+
+            } else {
+
+                // Normal text request
+                options.headers = {
+                    "Content-Type": "application/json"
+                };
+
+                options.body = JSON.stringify({
+                    threadId: currThreadId,
+                    message: userMessage
+                });
+
+            }
 
             const response = await fetch(
                 `${import.meta.env.VITE_API_URL}/api/chat`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        threadId: currThreadId,
-                        message: message.trim()
-                    })
-                }
+                options
             );
 
             const rawResponse = await response.text();
 
-            console.log("Status:", response.status);
-            console.log("URL:", response.url);
-            console.log("Raw response:", rawResponse);
-
-            const data = rawResponse
-                ? JSON.parse(rawResponse)
-                : null;
-
-            if (!response.ok || !data) {
+            if (
+                !response.headers
+                    .get("content-type")
+                    ?.includes("application/json")
+            ) {
                 throw new Error(
-                    data?.error || "Failed to get response"
+                    `Backend returned a non-JSON response (${response.status}).`
                 );
             }
 
-            if (typeof data.reply !== "string") {
+            const data = JSON.parse(rawResponse);
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Failed to get response."
+                );
+            }
+
+            if (
+                typeof data.reply !== "string" ||
+                !Array.isArray(data.thread?.messages)
+            ) {
                 throw new Error("Invalid AI response.");
             }
 
-            // Update Context
-            // Update Context
-            setPrompt(message.trim());
+            setPrompt(userMessage);
             setReply(data.reply);
-
-            // Add messages to chat history
-            setPrevChats(prev => [
-                ...prev,
-                {
-                    role: "user",
-                    content: message.trim()
-                },
-                {
-                    role: "assistant",
-                    content: data.reply
-                }
-            ]);
-
+            setPrevChats(data.thread.messages);
             setNewChat(false);
 
-            // Clear textarea
             setMessage("");
+            removeImage();
 
-            // Reset textarea height
             if (textareaRef.current) {
                 textareaRef.current.style.height = "auto";
             }
 
         } catch (err) {
 
-            console.error("Error fetching reply:", err);
-            setError(
-                err.message || "Something went wrong. Try again."
-            );
+            console.error("Chat Error:", err);
+            setError(err.message);
 
         } finally {
 
             setLoading(false);
 
         }
+
     };
 
     const regenerateReply = async () => {
@@ -424,6 +447,70 @@ function ChatWindow() {
 
     };
 
+    const handleImageSelect = (e) => {
+
+        const file = e.target.files?.[0];
+
+        if (!file) return;
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "application/pdf"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+
+            setError("File must be smaller than 4 MB.");
+            e.target.value = "";
+            return;
+
+        }
+
+        if (file.size > 4 * 1024 * 1024) {
+
+            setError("Image must be smaller than 4 MB.");
+            e.target.value = "";
+            return;
+
+        }
+
+        setError("");
+        setSelectedImage(file);
+
+        e.target.value = "";
+
+    };
+
+    useEffect(() => {
+
+        if (!selectedImage) {
+
+            setImagePreview(null);
+            return;
+
+        }
+
+        const previewUrl = URL.createObjectURL(selectedImage);
+
+        setImagePreview(previewUrl);
+
+        return () => URL.revokeObjectURL(previewUrl);
+
+    }, [selectedImage]);
+    const removeImage = () => {
+
+        setSelectedImage(null);
+
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
+
+    };
+    useEffect(() => {
+        setSelectedImage(null);
+    }, [currThreadId]);
 
     return (
         <div className="chatWindow">
@@ -483,6 +570,55 @@ function ChatWindow() {
                     </p>
                 )}
 
+                {imagePreview && selectedImage && (
+
+                    <div className="attachmentPreview">
+
+                        {selectedImage.type === "application/pdf" ? (
+
+                            <div className="pdfPreview">
+
+                                <div className="pdfIcon">
+                                    <i className="fa-solid fa-file-pdf"></i>
+                                </div>
+
+                                <div className="pdfDetails">
+
+                                    <span className="pdfName">
+                                        {selectedImage.name}
+                                    </span>
+
+                                    <span className="pdfSize">
+                                        PDF · {(selectedImage.size / 1024).toFixed(1)} KB
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                        ) : (
+
+                            <img
+                                src={imagePreview}
+                                alt="Selected attachment"
+                            />
+
+                        )}
+
+                        <button
+                            type="button"
+                            className="removeImageBtn"
+                            onClick={removeImage}
+                            disabled={loading}
+                            aria-label="Remove attachment"
+                        >
+                            <i className="fa-solid fa-xmark"></i>
+                        </button>
+
+                    </div>
+
+                )}
+
                 <div className="userInput">
 
                     <textarea
@@ -512,6 +648,23 @@ function ChatWindow() {
                             }
                         }}
                     />
+                    <input
+                        type="file"
+                        ref={fileInputRef}
+                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        onChange={handleImageSelect}
+                        hidden
+                    />
+                    <button
+                        type="button"
+                        className="attachBtn"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={loading || isListening}
+                        title="Attach image"
+                        aria-label="Attach image"
+                    >
+                        <i className="fa-solid fa-paperclip"></i>
+                    </button>
                     <button
                         type="button"
                         className={`micBtn ${isListening ? "listening" : ""}`}
@@ -531,7 +684,7 @@ function ChatWindow() {
                         id="submit"
                         type="button"
                         onClick={getReply}
-                        disabled={loading || isListening || !message.trim()}
+                        disabled={loading || isListening || (!message.trim() && !selectedImage)}
                         aria-label="Send message"
                     >
                         {loading ? (

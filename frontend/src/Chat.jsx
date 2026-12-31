@@ -88,7 +88,7 @@ function Chat({ regenerateReply, editMessage }) {
         loading,
         currThreadId
     } = useContext(MyContext);
-
+    const chatsRef = useRef(null);
     const [latestReply, setLatestReply] = useState("");
     const [editingIndex, setEditingIndex] = useState(null);
     const [editedMessage, setEditedMessage] = useState("");
@@ -98,6 +98,16 @@ function Chat({ regenerateReply, editMessage }) {
         setEditedMessage("");
     }, [currThreadId]);
 
+    useEffect(() => {
+
+        if (chatsRef.current) {
+
+            chatsRef.current.scrollTop =
+                chatsRef.current.scrollHeight;
+
+        }
+
+    }, [prevChats, latestReply, loading]);
     useEffect(() => {
 
         if (reply === null) {
@@ -173,7 +183,7 @@ function Chat({ regenerateReply, editMessage }) {
         <>
             {newChat && <h1>Start a New Chat</h1>}
 
-            <div className="chats">
+            <div className="chats"  ref={chatsRef}>
 
                 {prevChats?.map((chat, idx) => {
 
@@ -242,6 +252,21 @@ function Chat({ regenerateReply, editMessage }) {
                                     ) : (
 
                                         <>
+                                            {chat.imageName && (
+
+                                                <div className="chatAttachment">
+
+                                                    <i className={
+                                                        chat.attachmentType === "application/pdf"
+                                                            ? "fa-solid fa-file-pdf"
+                                                            : "fa-regular fa-image"
+                                                    }></i>
+
+                                                    <span>{chat.imageName}</span>
+
+                                                </div>
+
+                                            )}
                                             <p className="userMessage">
                                                 {chat.content}
                                             </p>
