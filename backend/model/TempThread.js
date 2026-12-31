@@ -22,6 +22,10 @@ const MessageSchema = new mongoose.Schema({
         type: String,
         default: null
     },
+    attachmentId: {
+        type: String,
+        default: null
+    },
 });
 
 
