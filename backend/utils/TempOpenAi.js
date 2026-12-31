@@ -2,20 +2,87 @@ import "dotenv/config";
 import nexaPrompt from "./NexaPrompt.js";
 
 const getOpenAIAPIResponse = async (message, image = null) => {
-    const userContent = image
-    ? [
-        {
-            type: "text",
-            text: message
-        },
-        {
-            type: "image_url",
-            image_url: {
-                url: `data:${image.mimetype};base64,${image.buffer.toString("base64")}`
+    // Handle PDF documents
+    if (image?.mimetype === "application/pdf") {
+
+        const response = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": process.env.GEMINI_API_KEY
+                },
+
+                body: JSON.stringify({
+
+                    systemInstruction: {
+                        parts: [
+                            {
+                                text: nexaPrompt
+                            }
+                        ]
+                    },
+
+                    contents: [
+                        {
+                            role: "user",
+
+                            parts: [
+                                {
+                                    text: message
+                                },
+                                {
+                                    inlineData: {
+                                        mimeType: "application/pdf",
+                                        data: image.buffer.toString("base64")
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                })
             }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error?.message || "PDF analysis failed."
+            );
+
         }
-    ]
-    : message;
+
+        const reply = data.candidates?.[0]?.content?.parts
+            ?.filter(part => !part.thought && typeof part.text === "string")
+            .map(part => part.text)
+            .join("\n");
+
+        if (!reply?.trim()) {
+
+            throw new Error("Nexa returned an empty response.");
+
+        }
+
+        return reply;
+    }
+    const userContent = image
+        ? [
+            {
+                type: "text",
+                text: message
+            },
+            {
+                type: "image_url",
+                image_url: {
+                    url: `data:${image.mimetype};base64,${image.buffer.toString("base64")}`
+                }
+            }
+        ]
+        : message;
     const options = {
         method: "POST",
 

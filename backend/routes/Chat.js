@@ -1,11 +1,16 @@
-
 import express from "express";
 import TempThread from "../model/TempThread.js";
 import getOpenAIAPIRespons from "../utils/TempOpenAi.js";
 import multer from "multer";
 
 const router = express.Router();
+
+// ========================================
+// Multer Configuration
+// ========================================
+
 const upload = multer({
+
     storage: multer.memoryStorage(),
 
     limits: {
@@ -20,27 +25,38 @@ const upload = multer({
         const allowedTypes = [
             "image/jpeg",
             "image/png",
-            "image/webp"
+            "image/webp",
+            "application/pdf"
         ];
 
         if (allowedTypes.includes(file.mimetype)) {
             cb(null, true);
         } else {
-            cb(new Error("Only JPG, PNG and WEBP images are allowed."));
+            cb(new Error(
+                "Only JPG, PNG, WEBP and PDF files are allowed."
+            ));
         }
 
     }
+
 });
+
+// ========================================
+// Upload Middleware
+// ========================================
+
 const uploadImage = (req, res, next) => {
 
     upload.single("image")(req, res, (err) => {
 
         if (err) {
+
             return res
                 .status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400)
                 .json({
                     error: err.message
                 });
+
         }
 
         next();
@@ -48,100 +64,165 @@ const uploadImage = (req, res, next) => {
     });
 
 };
-const isValidImage = (file) => {
+
+// ========================================
+// Attachment Validation
+// ========================================
+
+const isValidAttachment = (file) => {
 
     const buffer = file.buffer;
 
+    // Validate PDF
+    if (file.mimetype === "application/pdf") {
+
+        return buffer.toString("ascii", 0, 5) === "%PDF-";
+
+    }
+
+    // Validate JPEG
     if (file.mimetype === "image/jpeg") {
+
         return buffer.subarray(0, 3).equals(
             Buffer.from([0xff, 0xd8, 0xff])
         );
+
     }
 
+    // Validate PNG
     if (file.mimetype === "image/png") {
+
         return buffer.subarray(0, 8).equals(
             Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
         );
+
     }
 
+    // Validate WEBP
     if (file.mimetype === "image/webp") {
+
         return (
             buffer.toString("ascii", 0, 4) === "RIFF" &&
             buffer.toString("ascii", 8, 12) === "WEBP"
         );
+
     }
 
     return false;
+
 };
 
-// Test: Create a new thread
+// ========================================
+// POST: Test Route
+// ========================================
+
 router.post("/test", async (req, res) => {
+
     try {
+
         const thread = new TempThread({
             threadId: "xyz",
             title: "Testing New Thread"
         });
 
         const response = await thread.save();
+
         res.json(response);
 
     } catch (err) {
-        console.log(err);
-        res.status(500).json({ error: "Failed to save in DB" });
+
+        console.error(err);
+
+        res.status(500).json({
+            error: "Failed to save in DB"
+        });
+
     }
+
 });
 
+// ========================================
+// GET: Fetch All Threads
+// ========================================
 
-// GET: Fetch all threads
 router.get("/thread", async (req, res) => {
+
     try {
+
         const threads = await TempThread.find({})
             .sort({ updatedAt: -1 });
 
         res.json(threads);
 
     } catch (err) {
-        console.log(err);
-        res.status(500).json({ error: "Failed to fetch threads" });
+
+        console.error(err);
+
+        res.status(500).json({
+            error: "Failed to fetch threads"
+        });
+
     }
+
 });
 
+// ========================================
+// GET: Fetch Particular Chat Thread
+// ========================================
 
-// GET: Fetch messages of a particular thread
 router.get("/thread/:threadId", async (req, res) => {
+
     const { threadId } = req.params;
 
     try {
-        const thread = await TempThread.findOne({ threadId });
+
+        const thread = await TempThread.findOne({
+            threadId
+        });
 
         if (!thread) {
+
             return res.status(404).json({
                 error: "Thread not found!"
             });
+
         }
 
         res.json(thread.messages);
 
     } catch (err) {
-        console.log(err);
-        res.status(500).json({ error: "Failed to fetch chat" });
+
+        console.error(err);
+
+        res.status(500).json({
+            error: "Failed to fetch chat"
+        });
+
     }
+
 });
 
+// ========================================
+// DELETE: Delete Chat Thread
+// ========================================
 
-// DELETE: Delete a thread
 router.delete("/thread/:threadId", async (req, res) => {
+
     const { threadId } = req.params;
 
     try {
-        const deletedThread = await TempThread.findOneAndDelete({
-            threadId
-        });
+
+        const deletedThread =
+            await TempThread.findOneAndDelete({
+                threadId
+            });
 
         if (!deletedThread) {
+
             return res.status(404).json({
                 error: "Thread could not be deleted"
             });
+
         }
 
         res.status(200).json({
@@ -149,45 +230,66 @@ router.delete("/thread/:threadId", async (req, res) => {
         });
 
     } catch (err) {
-        console.log(err);
+
+        console.error(err);
+
         res.status(500).json({
             error: "Couldn't delete. Try again."
         });
+
     }
+
 });
 
+// ========================================
+// POST: Create or Continue Chat
+// Supports Text, Images and PDFs
+// ========================================
 
-// POST: Create or continue a chat
 router.post("/chat", uploadImage, async (req, res) => {
 
     const { threadId, message } = req.body || {};
     const image = req.file;
 
+    // Validate request
     if (
         typeof threadId !== "string" ||
         !threadId.trim() ||
+        (message != null && typeof message !== "string") ||
         (!message?.trim() && !image)
     ) {
+
         return res.status(400).json({
-            error: "Please enter a message or upload an image."
+            error: "Please enter a message or upload an image or PDF."
         });
+
     }
 
-    if (image && !isValidImage(image)) {
+    // Validate attachment
+    if (image && !isValidAttachment(image)) {
+
         return res.status(400).json({
-            error: "Invalid image file."
+            error: "Invalid attachment file."
         });
+
     }
 
     try {
 
+        // Default prompt based on attachment type
         const userMessage =
-            message?.trim() || "Describe and analyze this image.";
+            message?.trim() ||
+            (
+                image?.mimetype === "application/pdf"
+                    ? "Summarize and explain this PDF document."
+                    : "Describe and analyze this image."
+            );
 
         let thread = await TempThread.findOne({
             threadId
         });
 
+        // Create new thread if it does not exist
         if (!thread) {
 
             thread = new TempThread({
@@ -198,7 +300,7 @@ router.post("/chat", uploadImage, async (req, res) => {
 
         }
 
-        // Generate AI response
+        // Generate Nexa response
         const assistantReply = await getOpenAIAPIRespons(
             userMessage,
             image || null
@@ -208,20 +310,31 @@ router.post("/chat", uploadImage, async (req, res) => {
             typeof assistantReply !== "string" ||
             !assistantReply.trim()
         ) {
+
             throw new Error("Invalid AI response.");
+
         }
 
-        // Save user message
+        // Save user message and attachment details
         thread.messages.push({
+
             role: "user",
+
             content: userMessage,
-            imageName: image?.originalname || null
+
+            imageName: image?.originalname || null,
+
+            attachmentType: image?.mimetype || null
+
         });
 
-        // Save Nexa's response
+        // Save Nexa response
         thread.messages.push({
+
             role: "assistant",
+
             content: assistantReply
+
         });
 
         thread.updatedAt = new Date();
@@ -229,9 +342,13 @@ router.post("/chat", uploadImage, async (req, res) => {
         await thread.save();
 
         res.status(200).json({
+
             success: true,
+
             reply: assistantReply,
+
             thread
+
         });
 
     } catch (err) {
@@ -246,16 +363,23 @@ router.post("/chat", uploadImage, async (req, res) => {
 
 });
 
+// ========================================
+// POST: Regenerate Response
+// ========================================
 
-//POST: Regenrate resopnse
 router.post("/chat/regenerate", async (req, res) => {
 
-    const { threadId } = req.body;
+    const { threadId } = req.body || {};
 
-    if (!threadId) {
+    if (
+        typeof threadId !== "string" ||
+        !threadId.trim()
+    ) {
+
         return res.status(400).json({
             error: "Thread ID is required."
         });
+
     }
 
     try {
@@ -265,24 +389,42 @@ router.post("/chat/regenerate", async (req, res) => {
         });
 
         if (!thread) {
+
             return res.status(404).json({
                 error: "Thread not found."
             });
+
         }
 
         const messages = thread.messages;
         const lastIndex = messages.length - 1;
 
         const lastReply = messages[lastIndex];
+
         const lastUserMessage = messages[lastIndex - 1];
 
+        // Validate latest user and assistant messages
         if (
             lastReply?.role !== "assistant" ||
             lastUserMessage?.role !== "user"
         ) {
+
             return res.status(400).json({
                 error: "No response to regenerate."
             });
+
+        }
+
+        // Attachment bytes are not stored
+        if (
+            lastUserMessage.imageName ||
+            lastUserMessage.attachmentType
+        ) {
+
+            return res.status(400).json({
+                error: "Please upload the attachment again to regenerate its response."
+            });
+
         }
 
         // Generate a new response
@@ -290,67 +432,105 @@ router.post("/chat/regenerate", async (req, res) => {
             lastUserMessage.content
         );
 
-        if (typeof newReply !== "string" || !newReply.trim()) {
+        if (
+            typeof newReply !== "string" ||
+            !newReply.trim()
+        ) {
+
             throw new Error("Invalid AI response.");
+
         }
 
         // Replace the last response only if chat is unchanged
         const updatedThread = await TempThread.findOneAndUpdate(
+
             {
                 threadId,
-                messages: { $size: messages.length },
-                [`messages.${lastIndex}.role`]: "assistant",
-                [`messages.${lastIndex}.content`]: lastReply.content,
-                [`messages.${lastIndex - 1}.content`]: lastUserMessage.content
+
+                messages: {
+                    $size: messages.length
+                },
+
+                [`messages.${lastIndex}.role`]:
+                    "assistant",
+
+                [`messages.${lastIndex}.content`]:
+                    lastReply.content,
+
+                [`messages.${lastIndex - 1}.content`]:
+                    lastUserMessage.content
             },
+
             {
                 $set: {
-                    [`messages.${lastIndex}.content`]: newReply,
+                    [`messages.${lastIndex}.content`]:
+                        newReply,
+
                     updatedAt: new Date()
                 }
             },
-            { new: true }
+
+            {
+                new: true
+            }
+
         );
 
         if (!updatedThread) {
+
             return res.status(409).json({
                 error: "Chat has changed. Please try again."
             });
+
         }
 
         res.status(200).json({
+
             success: true,
+
             reply: newReply,
+
             thread: updatedThread
+
         });
 
     } catch (err) {
 
-        console.error(err);
+        console.error("Regeneration Error:", err);
 
         res.status(500).json({
             error: "Failed to regenerate response."
         });
 
     }
+
 });
 
-
-// POST: Edit and resubmit the latest user message
+// ========================================
+// POST: Edit and Resubmit Latest Message
+// ========================================
 
 router.post("/chat/edit", async (req, res) => {
 
-    const { threadId, messageIndex, message } = req.body;
+    const {
+        threadId,
+        messageIndex,
+        message
+    } = req.body || {};
 
+    // Validate input
     if (
-        !threadId ||
+        typeof threadId !== "string" ||
+        !threadId.trim() ||
         !Number.isInteger(messageIndex) ||
         typeof message !== "string" ||
         !message.trim()
     ) {
+
         return res.status(400).json({
             error: "Invalid input."
         });
+
     }
 
     try {
@@ -360,9 +540,11 @@ router.post("/chat/edit", async (req, res) => {
         });
 
         if (!thread) {
+
             return res.status(404).json({
                 error: "Thread not found."
             });
+
         }
 
         const messages = thread.messages;
@@ -374,70 +556,115 @@ router.post("/chat/edit", async (req, res) => {
             messages[messageIndex]?.role !== "user" ||
             messages[lastIndex]?.role !== "assistant"
         ) {
+
             return res.status(400).json({
                 error: "Only the latest user message can be edited."
             });
+
+        }
+
+        // Attachment bytes are not stored
+        if (
+            messages[messageIndex].imageName ||
+            messages[messageIndex].attachmentType
+        ) {
+
+            return res.status(400).json({
+                error: "Please upload the attachment again to edit this message."
+            });
+
         }
 
         const editedMessage = message.trim();
 
-        // Generate response for the edited message
+        // Generate a response for the edited message
         const newReply = await getOpenAIAPIRespons(
             editedMessage
         );
 
-        if (typeof newReply !== "string" || !newReply.trim()) {
+        if (
+            typeof newReply !== "string" ||
+            !newReply.trim()
+        ) {
+
             throw new Error("Invalid AI response.");
+
         }
 
+        // Prepare fields to update
         const updatedFields = {
-            [`messages.${messageIndex}.content`]: editedMessage,
-            [`messages.${lastIndex}.content`]: newReply,
+
+            [`messages.${messageIndex}.content`]:
+                editedMessage,
+
+            [`messages.${lastIndex}.content`]:
+                newReply,
+
             updatedAt: new Date()
+
         };
 
-        // Update title if editing the first question
+        // Update title when editing the first message
         if (messageIndex === 0) {
+
             updatedFields.title = editedMessage;
+
         }
 
         const updatedThread = await TempThread.findOneAndUpdate(
+
             {
                 threadId,
-                messages: { $size: messages.length },
+
+                messages: {
+                    $size: messages.length
+                },
+
                 [`messages.${messageIndex}.content`]:
                     messages[messageIndex].content,
+
                 [`messages.${lastIndex}.content`]:
                     messages[lastIndex].content
             },
+
             {
                 $set: updatedFields
             },
-            { new: true }
+
+            {
+                new: true
+            }
+
         );
 
         if (!updatedThread) {
+
             return res.status(409).json({
                 error: "Chat has changed. Please try again."
             });
+
         }
 
         res.status(200).json({
+
             success: true,
+
             reply: newReply,
+
             thread: updatedThread
+
         });
 
     } catch (err) {
 
-        console.error("Edit message error:", err);
+        console.error("Edit Message Error:", err);
 
         res.status(500).json({
             error: "Failed to edit message."
         });
 
     }
-});
 
+});
 
 export default router;

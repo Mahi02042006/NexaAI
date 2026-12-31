@@ -17,7 +17,11 @@ const MessageSchema = new mongoose.Schema({
     imageName: {
         type: String,
         default: null
-    }
+    },
+    attachmentType: {
+        type: String,
+        default: null
+    },
 });
 
 
