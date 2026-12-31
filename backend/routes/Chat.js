@@ -227,4 +227,110 @@ router.post("/chat/regenerate", async (req, res) => {
 
     }
 });
+
+
+// POST: Edit and resubmit the latest user message
+
+router.post("/chat/edit", async (req, res) => {
+
+    const { threadId, messageIndex, message } = req.body;
+
+    if (
+        !threadId ||
+        !Number.isInteger(messageIndex) ||
+        typeof message !== "string" ||
+        !message.trim()
+    ) {
+        return res.status(400).json({
+            error: "Invalid input."
+        });
+    }
+
+    try {
+
+        const thread = await TempThread.findOne({
+            threadId
+        });
+
+        if (!thread) {
+            return res.status(404).json({
+                error: "Thread not found."
+            });
+        }
+
+        const messages = thread.messages;
+        const lastIndex = messages.length - 1;
+
+        // Only allow editing the latest user message
+        if (
+            messageIndex !== lastIndex - 1 ||
+            messages[messageIndex]?.role !== "user" ||
+            messages[lastIndex]?.role !== "assistant"
+        ) {
+            return res.status(400).json({
+                error: "Only the latest user message can be edited."
+            });
+        }
+
+        const editedMessage = message.trim();
+
+        // Generate response for the edited message
+        const newReply = await getOpenAIAPIRespons(
+            editedMessage
+        );
+
+        if (typeof newReply !== "string" || !newReply.trim()) {
+            throw new Error("Invalid AI response.");
+        }
+
+        const updatedFields = {
+            [`messages.${messageIndex}.content`]: editedMessage,
+            [`messages.${lastIndex}.content`]: newReply,
+            updatedAt: new Date()
+        };
+
+        // Update title if editing the first question
+        if (messageIndex === 0) {
+            updatedFields.title = editedMessage;
+        }
+
+        const updatedThread = await TempThread.findOneAndUpdate(
+            {
+                threadId,
+                messages: { $size: messages.length },
+                [`messages.${messageIndex}.content`]:
+                    messages[messageIndex].content,
+                [`messages.${lastIndex}.content`]:
+                    messages[lastIndex].content
+            },
+            {
+                $set: updatedFields
+            },
+            { new: true }
+        );
+
+        if (!updatedThread) {
+            return res.status(409).json({
+                error: "Chat has changed. Please try again."
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            reply: newReply,
+            thread: updatedThread
+        });
+
+    } catch (err) {
+
+        console.error("Edit message error:", err);
+
+        res.status(500).json({
+            error: "Failed to edit message."
+        });
+
+    }
+});
+
+
 export default router;

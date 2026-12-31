@@ -425,3 +425,104 @@ pre{
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+/* User Message Wrapper */
+
+.userMessageWrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: 75%;
+    min-width: 0;
+}
+
+.userMessageWrapper .userMessage {
+    max-width: 100%;
+}
+
+/* Edit Message Button */
+
+.editMsgBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: transparent;
+    border: none;
+    color: #a0a0a0;
+    font-size: 0.85rem;
+    padding: 6px 8px;
+    margin-top: 3px;
+    border-radius: 6px;
+    cursor: pointer;
+
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+/* Show button when hovering over the message */
+
+.userMessageWrapper:hover .editMsgBtn,
+.userMessageWrapper:focus-within .editMsgBtn {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.editMsgBtn:hover {
+    background-color: #353535;
+    color: #ffffff;
+}
+
+.editMsgBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Touchscreen support */
+
+@media (hover: none) {
+    .editMsgBtn {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+.editMessageBox {
+    background-color: #303030;
+    padding: 16px;
+    border: 1px solid #424242;
+    border-radius: 18px;
+    width: 500px;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.editTextarea {
+    display: block;
+    width: 100%;
+    min-height: 80px;
+
+    background-color: transparent;
+    color: #ececec;
+
+    border: none;
+    outline: none;
+    box-shadow: none;
+    resize: none;
+
+    padding: 0;
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.6;
+
+    box-sizing: border-box;
+}
+
+.editTextarea:focus {
+    background-color: transparent;
+    outline: none;
+    border: none;
+    box-shadow: none;
+}

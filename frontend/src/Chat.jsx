@@ -79,18 +79,25 @@ function CodeBlock({ children }) {
 }
 
 // Main Chat Component
-function Chat({ regenerateReply }) {
+function Chat({ regenerateReply, editMessage }) {
 
     const {
         newChat,
         prevChats,
         reply,
-        loading
+        loading,
+        currThreadId
     } = useContext(MyContext);
 
     const [latestReply, setLatestReply] = useState("");
+    const [editingIndex, setEditingIndex] = useState(null);
+    const [editedMessage, setEditedMessage] = useState("");
 
-    // Word-by-word typing animation
+    useEffect(() => {
+        setEditingIndex(null);
+        setEditedMessage("");
+    }, [currThreadId]);
+
     useEffect(() => {
 
         if (reply === null) {
@@ -127,6 +134,40 @@ function Chat({ regenerateReply }) {
         return () => clearInterval(interval);
 
     }, [prevChats, reply]);
+    const startEditing = (idx, content) => {
+
+        setEditingIndex(idx);
+        setEditedMessage(content);
+
+    };
+
+    const cancelEditing = () => {
+
+        setEditingIndex(null);
+        setEditedMessage("");
+
+    };
+
+    const saveEditedMessage = async () => {
+
+        if (
+            editingIndex === null ||
+            !editedMessage.trim() ||
+            loading
+        ) {
+            return;
+        }
+
+        const success = await editMessage(
+            editingIndex,
+            editedMessage
+        );
+
+        if (success) {
+            cancelEditing();
+        }
+
+    };
 
     return (
         <>
@@ -155,9 +196,78 @@ function Chat({ regenerateReply }) {
                             {chat.role === "user" ? (
 
                                 // User Message
-                                <p className="userMessage">
-                                    {chat.content}
-                                </p>
+                                <div className="userMessageWrapper">
+
+                                    {editingIndex === idx ? (
+
+                                        <div className="editMessageBox">
+
+                                            <textarea
+                                                className="editTextarea"
+                                                value={editedMessage}
+                                                onChange={(e) =>
+                                                    setEditedMessage(e.target.value)
+                                                }
+                                                disabled={loading}
+                                                rows={3}
+                                                autoFocus
+                                            />
+
+                                            <div className="editActions">
+
+                                                <button
+                                                    type="button"
+                                                    className="cancelEditBtn"
+                                                    onClick={cancelEditing}
+                                                    disabled={loading}
+                                                >
+                                                    Cancel
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    className="saveEditBtn"
+                                                    onClick={saveEditedMessage}
+                                                    disabled={
+                                                        loading || !editedMessage.trim()
+                                                    }
+                                                >
+                                                    {loading ? "Generating..." : "Send"}
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                    ) : (
+
+                                        <>
+                                            <p className="userMessage">
+                                                {chat.content}
+                                            </p>
+
+                                            {idx === prevChats.length - 2 &&
+                                                prevChats[idx + 1]?.role === "assistant" && (
+
+                                                    <button
+                                                        type="button"
+                                                        className="editMsgBtn"
+                                                        title="Edit message"
+                                                        aria-label="Edit message"
+                                                        disabled={loading}
+                                                        onClick={() =>
+                                                            startEditing(idx, chat.content)
+                                                        }
+                                                    >
+                                                        <i className="fa-solid fa-pencil"></i>
+                                                    </button>
+
+                                                )}
+                                        </>
+
+                                    )}
+
+                                </div>
 
                             ) : (
 

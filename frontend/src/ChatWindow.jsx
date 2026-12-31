@@ -189,6 +189,84 @@ function ChatWindow() {
         }
     };
 
+    const editMessage = async (messageIndex, editedMessage) => {
+
+        if (loading || !editedMessage.trim()) {
+            return false;
+        }
+
+        setLoading(true);
+        setError("");
+
+        try {
+
+            const response = await fetch(
+                `${import.meta.env.VITE_API_URL}/api/chat/edit`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        threadId: currThreadId,
+                        messageIndex,
+                        message: editedMessage.trim()
+                    })
+                }
+            );
+
+            const rawResponse = await response.text();
+
+            console.log("Edit Status:", response.status);
+            console.log("Edit URL:", response.url);
+
+            if (
+                !response.headers
+                    .get("content-type")
+                    ?.includes("application/json")
+            ) {
+                throw new Error(
+                    `Backend returned a non-JSON response (${response.status}).`
+                );
+            }
+
+            const data = JSON.parse(rawResponse);
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Failed to edit message."
+                );
+            }
+
+            if (
+                typeof data.reply !== "string" ||
+                !Array.isArray(data.thread?.messages)
+            ) {
+                throw new Error("Invalid AI response.");
+            }
+
+            setPrevChats(data.thread.messages);
+            setPrompt(editedMessage.trim());
+            setReply(data.reply);
+
+            return true;
+
+        } catch (err) {
+
+            console.error("Edit Message Error:", err);
+            setError(err.message);
+
+            return false;
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
+
     // append new chat to prev chats
     // useEffect(() => {
     //     if (prompt && reply) {
@@ -234,7 +312,10 @@ function ChatWindow() {
             }
             {/* Chat messages */}
 
-            <Chat regenerateReply={regenerateReply} />
+            <Chat
+                regenerateReply={regenerateReply}
+                editMessage={editMessage}
+            />
             <BeatLoader
                 color="#ffffff"
                 size={8}
