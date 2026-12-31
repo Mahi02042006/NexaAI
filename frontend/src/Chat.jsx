@@ -271,8 +271,7 @@ function Chat({ regenerateReply, editMessage }) {
                                                 {chat.content}
                                             </p>
 
-                                            {idx === prevChats.length - 2 &&
-                                                prevChats[idx + 1]?.role === "assistant" && (
+                                            {prevChats[idx + 1]?.role === "assistant" && (
 
                                                     <button
                                                         type="button"

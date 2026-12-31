@@ -601,6 +601,10 @@ router.post("/chat/regenerate", async (req, res) => {
 // POST: Edit and Resubmit Latest Message
 // ========================================
 
+// ========================================
+// POST: Edit and Resubmit Any User Message
+// ========================================
+
 router.post("/chat/edit", async (req, res) => {
 
     const {
@@ -614,14 +618,13 @@ router.post("/chat/edit", async (req, res) => {
         typeof threadId !== "string" ||
         !threadId.trim() ||
         !Number.isInteger(messageIndex) ||
+        messageIndex < 0 ||
         typeof message !== "string" ||
         !message.trim()
     ) {
-
         return res.status(400).json({
             error: "Invalid input."
         });
-
     }
 
     try {
@@ -631,40 +634,45 @@ router.post("/chat/edit", async (req, res) => {
         });
 
         if (!thread) {
-
             return res.status(404).json({
                 error: "Thread not found."
             });
-
         }
 
         const messages = thread.messages;
-        const lastIndex = messages.length - 1;
 
-
-        // Attachment bytes are not stored
+        // Validate selected user message
         if (
-            messages[messageIndex].imageName ||
-            messages[messageIndex].attachmentType
+            messageIndex >= messages.length ||
+            messages[messageIndex]?.role !== "user" ||
+            messages[messageIndex + 1]?.role !== "assistant"
         ) {
-
             return res.status(400).json({
-                error: "Please upload the attachment again to edit this message."
+                error: "Invalid message selected for editing."
             });
-
         }
 
-        // Generate a response for the edited message
+        const originalMessage = messages[messageIndex];
+
         const editedMessage = message.trim();
 
-        // Retrieve attachment available when the
-        // original message was sent
+        // ========================================
+        // Preserve History Before Edited Message
+        // ========================================
+
+        const previousMessages = messages.slice(
+            0,
+            messageIndex
+        );
+
+        // ========================================
+        // Retrieve Relevant Attachment
+        // ========================================
+
         const contextAttachment = await getLatestAttachment(
             messages.slice(0, messageIndex + 1),
             threadId
         );
-
-        const originalMessage = messages[messageIndex];
 
         if (
             (
@@ -679,56 +687,77 @@ router.post("/chat/edit", async (req, res) => {
             });
         }
 
-        // Generate response for the edited message
+        // ========================================
+        // Generate Updated Response
+        // ========================================
+
         const newReply = await getOpenAIAPIRespons(
             editedMessage,
             contextAttachment,
-            messages.slice(0, messageIndex)
+            previousMessages
         );
 
         if (
             typeof newReply !== "string" ||
             !newReply.trim()
         ) {
-
             throw new Error("Invalid AI response.");
-
         }
 
-        // Prepare fields to update
+        // ========================================
+        // Create Updated Conversation
+        // ========================================
+
+        const updatedMessages = [
+
+            ...previousMessages.map(chat =>
+                chat.toObject()
+            ),
+
+            // Preserve original attachment details
+            {
+                ...originalMessage.toObject(),
+
+                content: editedMessage
+            },
+
+            {
+                role: "assistant",
+
+                content: newReply
+            }
+
+        ];
+
         const updatedFields = {
 
-            [`messages.${messageIndex}.content`]:
-                editedMessage,
-
-            [`messages.${lastIndex}.content`]:
-                newReply,
+            messages: updatedMessages,
 
             updatedAt: new Date()
 
         };
 
-        // Update title when editing the first message
+        // Update title if first message is edited
         if (messageIndex === 0) {
 
             updatedFields.title = editedMessage;
 
         }
 
+        // ========================================
+        // Update Conversation in MongoDB
+        // ========================================
+
         const updatedThread = await TempThread.findOneAndUpdate(
 
             {
-                threadId,
+                _id: thread._id,
+
+                updatedAt: thread.updatedAt,
 
                 messages: {
                     $size: messages.length
-                },
-
-                [`messages.${messageIndex}.content`]:
-                    messages[messageIndex].content,
-
-                [`messages.${lastIndex}.content`]:
-                    messages[lastIndex].content
+                }
             },
 
             {
@@ -736,17 +765,17 @@ router.post("/chat/edit", async (req, res) => {
             },
 
             {
-                new: true
+                new: true,
+
+                runValidators: true
             }
 
         );
 
         if (!updatedThread) {
-
             return res.status(409).json({
                 error: "Chat has changed. Please try again."
             });
-
         }
 
         res.status(200).json({
