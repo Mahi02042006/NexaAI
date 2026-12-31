@@ -4,12 +4,6 @@ import MyContext from "./MyContext.jsx";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import "highlight.js/styles/github-dark.css";
-const {
-    newChat,
-    prevChats,
-    reply,
-    loading
-} = useContext(MyContext);
 
 function CopyButton({ getText, label = "Copy" }) {
     const [copied, setCopied] = useState(false);
@@ -108,7 +102,13 @@ function CodeBlock({ children }) {
 
 function Chat({ regenerateReply }) {
 
-    const { newChat, prevChats, reply } = useContext(MyContext);
+    const {
+        newChat,
+        prevChats,
+        reply,
+        loading
+    } = useContext(MyContext);
+
 
     const [latestReply, setLatestReply] = useState("");
 
