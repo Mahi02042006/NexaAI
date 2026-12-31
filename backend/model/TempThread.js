@@ -13,6 +13,10 @@ const MessageSchema = new mongoose.Schema({
     timestamp: {
         type: Date,
         default: Date.now
+    },
+    imageName: {
+        type: String,
+        default: null
     }
 });
 

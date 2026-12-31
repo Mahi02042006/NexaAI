@@ -2,9 +2,77 @@
 import express from "express";
 import TempThread from "../model/TempThread.js";
 import getOpenAIAPIRespons from "../utils/TempOpenAi.js";
-
+import multer from "multer";
 
 const router = express.Router();
+const upload = multer({
+    storage: multer.memoryStorage(),
+
+    limits: {
+        fileSize: 4 * 1024 * 1024,
+        files: 1,
+        fields: 2,
+        parts: 3
+    },
+
+    fileFilter: (req, file, cb) => {
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (allowedTypes.includes(file.mimetype)) {
+            cb(null, true);
+        } else {
+            cb(new Error("Only JPG, PNG and WEBP images are allowed."));
+        }
+
+    }
+});
+const uploadImage = (req, res, next) => {
+
+    upload.single("image")(req, res, (err) => {
+
+        if (err) {
+            return res
+                .status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400)
+                .json({
+                    error: err.message
+                });
+        }
+
+        next();
+
+    });
+
+};
+const isValidImage = (file) => {
+
+    const buffer = file.buffer;
+
+    if (file.mimetype === "image/jpeg") {
+        return buffer.subarray(0, 3).equals(
+            Buffer.from([0xff, 0xd8, 0xff])
+        );
+    }
+
+    if (file.mimetype === "image/png") {
+        return buffer.subarray(0, 8).equals(
+            Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+        );
+    }
+
+    if (file.mimetype === "image/webp") {
+        return (
+            buffer.toString("ascii", 0, 4) === "RIFF" &&
+            buffer.toString("ascii", 8, 12) === "WEBP"
+        );
+    }
+
+    return false;
+};
 
 // Test: Create a new thread
 router.post("/test", async (req, res) => {
@@ -90,53 +158,92 @@ router.delete("/thread/:threadId", async (req, res) => {
 
 
 // POST: Create or continue a chat
-router.post("/chat", async (req, res) => {
-    const { threadId, message } = req.body;
+router.post("/chat", uploadImage, async (req, res) => {
 
-    if (!threadId || !message) {
+    const { threadId, message } = req.body || {};
+    const image = req.file;
+
+    if (
+        typeof threadId !== "string" ||
+        !threadId.trim() ||
+        (!message?.trim() && !image)
+    ) {
         return res.status(400).json({
-            error: "Missing required fields"
+            error: "Please enter a message or upload an image."
+        });
+    }
+
+    if (image && !isValidImage(image)) {
+        return res.status(400).json({
+            error: "Invalid image file."
         });
     }
 
     try {
-        let thread = await TempThread.findOne({ threadId });
+
+        const userMessage =
+            message?.trim() || "Describe and analyze this image.";
+
+        let thread = await TempThread.findOne({
+            threadId
+        });
 
         if (!thread) {
+
             thread = new TempThread({
                 threadId,
-                title: message,
-                messages: [{
-                    role: "user",
-                    content: message
-                }]
+                title: userMessage,
+                messages: []
             });
-        } else {
-            thread.messages.push({
-                role: "user",
-                content: message
-            });
+
         }
 
-        const assistantReply = await getOpenAIAPIRespons(message);
+        // Generate AI response
+        const assistantReply = await getOpenAIAPIRespons(
+            userMessage,
+            image || null
+        );
+
+        if (
+            typeof assistantReply !== "string" ||
+            !assistantReply.trim()
+        ) {
+            throw new Error("Invalid AI response.");
+        }
+
+        // Save user message
+        thread.messages.push({
+            role: "user",
+            content: userMessage,
+            imageName: image?.originalname || null
+        });
+
+        // Save Nexa's response
         thread.messages.push({
             role: "assistant",
             content: assistantReply
         });
+
         thread.updatedAt = new Date();
+
         await thread.save();
+
         res.status(200).json({
-        success: true,
-        reply: assistantReply,
-        thread
-    });
+            success: true,
+            reply: assistantReply,
+            thread
+        });
 
     } catch (err) {
-        console.log(err);
+
+        console.error("Chat Error:", err);
+
         res.status(500).json({
-            error: "Failed to process chat"
+            error: "Failed to process chat."
         });
+
     }
+
 });
 
 
