@@ -2,7 +2,11 @@ import express from "express";
 import TempThread from "../model/TempThread.js";
 import getOpenAIAPIRespons from "../utils/TempOpenAi.js";
 import multer from "multer";
-
+import {
+    saveAttachment,
+    getAttachment,
+    deleteAttachment
+} from "../utils/FileStorage.js";
 const router = express.Router();
 
 // ========================================
@@ -40,6 +44,33 @@ const upload = multer({
     }
 
 });
+
+// ========================================
+// Retrieve Latest Conversation Attachment
+// ========================================
+
+const getLatestAttachment = async (messages, threadId) => {
+
+    const latestAttachment = [...messages]
+        .reverse()
+        .find(chat =>
+            chat.role === "user" &&
+            (
+                chat.attachmentId ||
+                chat.attachmentType ||
+                chat.imageName
+            )
+        );
+
+    if (!latestAttachment?.attachmentId) {
+        return null;
+    }
+
+    return await getAttachment(
+        latestAttachment.attachmentId,
+        threadId
+    );
+};
 
 // ========================================
 // Upload Middleware
@@ -246,6 +277,11 @@ router.delete("/thread/:threadId", async (req, res) => {
 // Supports Text, Images and PDFs
 // ========================================
 
+// ========================================
+// POST: Create or Continue Chat
+// Supports Text, Images, PDFs and Memory
+// ========================================
+
 router.post("/chat", uploadImage, async (req, res) => {
 
     const { threadId, message } = req.body || {};
@@ -258,38 +294,33 @@ router.post("/chat", uploadImage, async (req, res) => {
         (message != null && typeof message !== "string") ||
         (!message?.trim() && !image)
     ) {
-
         return res.status(400).json({
             error: "Please enter a message or upload an image or PDF."
         });
-
     }
 
     // Validate attachment
     if (image && !isValidAttachment(image)) {
-
         return res.status(400).json({
             error: "Invalid attachment file."
         });
-
     }
 
     try {
 
         // Default prompt based on attachment type
-        const userMessage =
-            message?.trim() ||
-            (
-                image?.mimetype === "application/pdf"
-                    ? "Summarize and explain this PDF document."
-                    : "Describe and analyze this image."
-            );
+        const userMessage = message?.trim() || (
+            image?.mimetype === "application/pdf"
+                ? "Summarize and explain this PDF document."
+                : "Describe and analyze this image."
+        );
 
+        // Find existing conversation
         let thread = await TempThread.findOne({
             threadId
         });
 
-        // Create new thread if it does not exist
+        // Create new conversation
         if (!thread) {
 
             thread = new TempThread({
@@ -300,10 +331,31 @@ router.post("/chat", uploadImage, async (req, res) => {
 
         }
 
-        // Generate Nexa response
+        // ========================================
+        // Retrieve Previous Attachment
+        // ========================================
+
+        let contextAttachment = image || null;
+
+        // If no new attachment is uploaded,
+        // retrieve the previous attachment
+
+        if (!contextAttachment) {
+
+            contextAttachment = await getLatestAttachment(
+                thread.messages,
+                threadId
+            );
+
+        }
+
+        // ========================================
+        // Generate Nexa Response
+        // ========================================
+
         const assistantReply = await getOpenAIAPIRespons(
             userMessage,
-            image || null,
+            contextAttachment,
             thread.messages
         );
 
@@ -311,12 +363,28 @@ router.post("/chat", uploadImage, async (req, res) => {
             typeof assistantReply !== "string" ||
             !assistantReply.trim()
         ) {
-
             throw new Error("Invalid AI response.");
+        }
+
+        // ========================================
+        // Save Newly Uploaded Attachment
+        // ========================================
+
+        let attachmentId = null;
+
+        if (image) {
+
+            attachmentId = await saveAttachment(
+                image,
+                threadId
+            );
 
         }
 
-        // Save user message and attachment details
+        // ========================================
+        // Save User Message
+        // ========================================
+
         thread.messages.push({
 
             role: "user",
@@ -325,11 +393,16 @@ router.post("/chat", uploadImage, async (req, res) => {
 
             imageName: image?.originalname || null,
 
-            attachmentType: image?.mimetype || null
+            attachmentType: image?.mimetype || null,
+
+            attachmentId
 
         });
 
-        // Save Nexa response
+        // ========================================
+        // Save Assistant Response
+        // ========================================
+
         thread.messages.push({
 
             role: "assistant",
