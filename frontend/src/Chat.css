@@ -333,3 +333,70 @@
 pre{
     white-space: pre-wrap;
 }
+
+/* Message action buttons */
+
+.messageActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.copyBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: transparent;
+    border: none;
+    color: #a0a0a0;
+    font-size: 0.8rem;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.copyBtn:hover {
+    background-color: #353535;
+    color: #ffffff;
+}
+
+.copyBtn i {
+    font-size: 0.9rem;
+}
+
+/* Code block */
+
+.codeBlock {
+    width: 100%;
+    min-width: 0;
+    margin: 16px 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #0d1117;
+    border: 1px solid #303030;
+    box-sizing: border-box;
+}
+
+.codeHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #252525;
+    color: #b4b4b4;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+}
+
+.gptDiv .codeBlock pre {
+    margin: 0;
+    border-radius: 0;
+}
+
+.codeBlock .hljs {
+    border-radius: 0 !important;
+}
+
+

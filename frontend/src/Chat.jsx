@@ -1,10 +1,73 @@
 import "./Chat.css";
-import { useContext, useState, useEffect } from "react";
+import { useContext, useState, useEffect, useRef } from "react";
 import MyContext from "./MyContext.jsx";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import "highlight.js/styles/github-dark.css";
 
+function CopyButton({ getText, label = "Copy" }) {
+    const [copied, setCopied] = useState(false);
+    const timer = useRef(null);
+
+    useEffect(() => {
+        return () => clearTimeout(timer.current);
+    }, []);
+
+    const handleCopy = async () => {
+        try {
+            await navigator.clipboard.writeText(getText());
+            setCopied(true);
+
+            clearTimeout(timer.current);
+
+            timer.current = setTimeout(() => {
+                setCopied(false);
+            }, 2000);
+        } catch (err) {
+            console.error("Failed to copy:", err);
+        }
+    };
+
+    return (
+        <button
+            type="button"
+            className="copyBtn"
+            onClick={handleCopy}
+            title={copied ? "Copied!" : label}
+            aria-label={copied ? "Copied!" : label}
+        >
+            <i className={
+                copied
+                    ? "fa-solid fa-check"
+                    : "fa-regular fa-copy"
+            }></i>
+
+            {copied ? "Copied!" : label}
+        </button>
+    );
+}
+function CodeBlock({ children }) {
+    const codeRef = useRef(null);
+
+    return (
+        <div className="codeBlock">
+            <div className="codeHeader">
+                <span>Code</span>
+
+                <CopyButton
+                    getText={() =>
+                        codeRef.current?.textContent || ""
+                    }
+                    label="Copy code"
+                />
+            </div>
+
+            <pre ref={codeRef}>
+                {children}
+            </pre>
+        </div>
+    );
+}
 function Chat() {
 
     const { newChat, prevChats, reply } = useContext(MyContext);
@@ -13,7 +76,7 @@ function Chat() {
 
     // Word-by-word typing animation
     useEffect(() => {
-        if(reply === null){
+        if (reply === null) {
             setLatestReply(null);
             return;
         }
@@ -83,6 +146,9 @@ function Chat() {
 
                                     <ReactMarkdown
                                         rehypePlugins={[rehypeHighlight]}
+                                        components={{
+                                            pre: CodeBlock
+                                        }}
                                     >
                                         {
                                             isLatestReply
@@ -90,6 +156,15 @@ function Chat() {
                                                 : chat.content
                                         }
                                     </ReactMarkdown>
+
+                                    {(!isLatestReply || latestReply === chat.content) && (
+                                        <div className="messageActions">
+                                            <CopyButton
+                                                getText={() => chat.content}
+                                                label="Copy response"
+                                            />
+                                        </div>
+                                    )}
 
                                 </div>
 
