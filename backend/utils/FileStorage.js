@@ -127,3 +127,36 @@ export const deleteAttachment = async (fileId, threadId) => {
 
     return true;
 };
+
+
+// ========================================
+// Delete All Attachments of a Thread
+// ========================================
+
+export const deleteThreadAttachments = async (threadId) => {
+
+    if (
+        typeof threadId !== "string" ||
+        !threadId.trim()
+    ) {
+        throw new Error("Invalid thread ID.");
+    }
+
+    const bucket = getBucket();
+
+    const cursor = bucket.find({
+        "metadata.threadId": threadId
+    });
+
+    let deletedCount = 0;
+
+    for await (const file of cursor) {
+
+        await bucket.delete(file._id);
+
+        deletedCount++;
+
+    }
+
+    return deletedCount;
+};

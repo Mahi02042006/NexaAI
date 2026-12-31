@@ -5,8 +5,9 @@ import multer from "multer";
 import {
     saveAttachment,
     getAttachment,
-    deleteAttachment
+    deleteThreadAttachments
 } from "../utils/FileStorage.js";
+
 const router = express.Router();
 
 // ========================================
@@ -234,48 +235,53 @@ router.get("/thread/:threadId", async (req, res) => {
 });
 
 // ========================================
-// DELETE: Delete Chat Thread
+// DELETE: Delete Chat Thread and Attachments
 // ========================================
 
 router.delete("/thread/:threadId", async (req, res) => {
 
     const { threadId } = req.params;
 
+    if (
+        typeof threadId !== "string" ||
+        !threadId.trim()
+    ) {
+        return res.status(400).json({
+            error: "Thread ID is required."
+        });
+    }
+
     try {
 
-        const deletedThread =
-            await TempThread.findOneAndDelete({
-                threadId
-            });
+        // Delete conversation
+        await TempThread.findOneAndDelete({
+            threadId
+        });
 
-        if (!deletedThread) {
-
-            return res.status(404).json({
-                error: "Thread could not be deleted"
-            });
-
-        }
+        // Delete all GridFS files belonging
+        // to this conversation
+        const deletedAttachments =
+            await deleteThreadAttachments(threadId);
 
         res.status(200).json({
-            success: "Thread deleted successfully"
+
+            success: "Thread deleted successfully",
+
+            deletedAttachments
+
         });
 
     } catch (err) {
 
-        console.error(err);
+        console.error("Delete Thread Error:", err);
 
         res.status(500).json({
-            error: "Couldn't delete. Try again."
+            error: "Deletion could not be completed. Please try again."
         });
 
     }
 
 });
-
-// ========================================
-// POST: Create or Continue Chat
-// Supports Text, Images and PDFs
-// ========================================
 
 // ========================================
 // POST: Create or Continue Chat
@@ -489,22 +495,31 @@ router.post("/chat/regenerate", async (req, res) => {
 
         }
 
-        // Attachment bytes are not stored
+        // Generate a new response
+        // Retrieve attachment available at this point
+        const contextAttachment = await getLatestAttachment(
+            messages.slice(0, lastIndex),
+            threadId
+        );
+
+        // Handle older or missing attachments
         if (
-            lastUserMessage.imageName ||
-            lastUserMessage.attachmentType
+            (
+                lastUserMessage.imageName ||
+                lastUserMessage.attachmentType ||
+                lastUserMessage.attachmentId
+            ) &&
+            !contextAttachment
         ) {
-
             return res.status(400).json({
-                error: "Please upload the attachment again to regenerate its response."
+                error: "Attachment is unavailable. Please upload it again."
             });
-
         }
 
         // Generate a new response
         const newReply = await getOpenAIAPIRespons(
             lastUserMessage.content,
-            null,
+            contextAttachment,
             messages.slice(0, lastIndex - 1)
         );
 
@@ -626,18 +641,6 @@ router.post("/chat/edit", async (req, res) => {
         const messages = thread.messages;
         const lastIndex = messages.length - 1;
 
-        // Only allow editing the latest user message
-        if (
-            messageIndex !== lastIndex - 1 ||
-            messages[messageIndex]?.role !== "user" ||
-            messages[lastIndex]?.role !== "assistant"
-        ) {
-
-            return res.status(400).json({
-                error: "Only the latest user message can be edited."
-            });
-
-        }
 
         // Attachment bytes are not stored
         if (
@@ -651,12 +654,35 @@ router.post("/chat/edit", async (req, res) => {
 
         }
 
+        // Generate a response for the edited message
         const editedMessage = message.trim();
 
-        // Generate a response for the edited message
+        // Retrieve attachment available when the
+        // original message was sent
+        const contextAttachment = await getLatestAttachment(
+            messages.slice(0, messageIndex + 1),
+            threadId
+        );
+
+        const originalMessage = messages[messageIndex];
+
+        if (
+            (
+                originalMessage.imageName ||
+                originalMessage.attachmentType ||
+                originalMessage.attachmentId
+            ) &&
+            !contextAttachment
+        ) {
+            return res.status(400).json({
+                error: "Attachment is unavailable. Please upload it again."
+            });
+        }
+
+        // Generate response for the edited message
         const newReply = await getOpenAIAPIRespons(
             editedMessage,
-            null,
+            contextAttachment,
             messages.slice(0, messageIndex)
         );
 
